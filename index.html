@@ -7345,7 +7345,7 @@
       const dots = items.map(it=>`<button type="button" class="ig-cal-dot ${it.status}${it.id ? ' is-app' : ''}" ${it.id ? `data-cal-post="${it.id}"` : ''} title="${escapeHtml(it.title)} — ${igStatusLabelsCal[it.status]}"></button>`).join('');
       html += `<div class="ig-cal-day${k === todayKey ? ' today' : ''}"><span>${d}</span><div class="ig-cal-dots">${dots}</div></div>`;
     }
-    html += `</div><div class="ig-cal-count">${counts.published} publié${counts.published>1?'s':''} · ${counts.scheduled} programmé${counts.scheduled>1?'s':''} · ${counts.draft} à créer</div>`;
+    html += `</div>`;
     html += `<div class="ig-cal-legend"><span><i style="background:var(--menthe)"></i>Publié</span><span><i style="background:var(--rose)"></i>Programmé</span><span><i style="background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft)"></i>À créer</span></div>`;
     el.innerHTML = html;
     el.querySelectorAll('[data-cal-nav]').forEach(b=> b.addEventListener('click', ()=>{
