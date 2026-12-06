@@ -1256,7 +1256,13 @@
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
   /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
   .ig-status-badge{flex:0 0 auto; font-family:inherit; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; border:1px solid transparent; cursor:pointer; white-space:nowrap;}
-  .ig-pub-date{flex:0 0 auto; font-size:0.62rem; font-weight:600; color:var(--ink-soft);}
+  .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
+  /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
+     même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
+  #sceneSubviewPosts .scene-sidebar{flex:0 0 340px;}
+  #igPostPills .scene-pill{font-size:0.8rem; font-weight:600; padding:8px 12px; width:auto;}
+  #igPostPills .ig-status-badge{flex:0 0 70px; width:70px; padding:3px 0; text-align:center;}
+  #sceneSubviewPosts .ig-editor-row{flex-direction:row-reverse;}
   .ig-status-published{background:var(--menthe); color:#fff;}
   .ig-status-scheduled{background:var(--rose); color:#fff;}
   .ig-status-draft{background:none; color:var(--ink-soft); border-color:var(--line);}
@@ -7275,7 +7281,7 @@
         <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
-          ${dateTxt ? `<span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt}</span>` : ''}
+          <span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt || '&nbsp;'}</span>
           <button type="button" class="ig-status-badge ig-status-${status}" data-status-key="${p.id}" title="Changer le statut (Brouillon → Programmé → Publié)">${igStatusLabels[status]}</button>
           <div class="ig-pill-actions">
             <button type="button" class="scene-pill-rename" data-rename-key="${p.id}" title="Renommer ce post dans le menu">✎</button>
