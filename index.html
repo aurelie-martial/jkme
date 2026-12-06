@@ -1282,6 +1282,8 @@
   #sceneSubviewPosts .ig-editor-row{justify-content:center;}
   #sceneSubviewPosts .ig-side-col{flex:0 0 auto; width:300px; min-width:0;}
   #sceneSubviewPosts .ig-side-col:not(:has(> #igPostEditPanel:not([style*="display:none"]):not([style*="display: none"]))){display:none;}
+  .ig-grid-cell.ig-scheduled, .ig-feed-post.ig-scheduled{opacity:0.45;}
+  .ig-grid-cell.ig-scheduled:hover{opacity:0.6;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7138,6 +7140,14 @@
     });
   }
 
+  // Posts programmés : opacité réduite dans la grille et dans le fil de la simulation.
+  function igApplySchedClasses(){
+    igPosts.forEach(p=>{
+      const on = p.status === 'scheduled';
+      document.querySelectorAll(`.ig-grid-cell[data-post-id="${p.id}"], .ig-feed-post[data-post-id="${p.id}"]`)
+        .forEach(el=> el.classList.toggle('ig-scheduled', on));
+    });
+  }
   function renderIgGrid(){
     if(igPosts.length === 0){
       igGridEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant. Clique sur « + Ajouter un post » pour simuler ta première publication.</div>`;
@@ -7155,6 +7165,7 @@
         selectIgPost(cell.dataset.postId);
       });
     });
+    igApplySchedClasses();
   }
 
   // ---------- ORDRE DES POSTS (24 novembre 2026) ----------
@@ -7340,7 +7351,7 @@
       p.planningSynced = true;
       changed = true;
     });
-    if(changed) saveIgPosts();
+    if(changed){ saveIgPosts(); igApplySchedClasses(); }
   }
   function renderIgPostPills(){
     igSyncPlanning();
@@ -7430,6 +7441,7 @@
         const cur = ['published','scheduled','draft'].find(v=> btn.classList.contains('ig-status-'+v)) || 'draft';
         post.status = {draft:'scheduled', scheduled:'published', published:'draft'}[cur];
         saveIgPosts();
+        igApplySchedClasses();
         renderIgPostPills();
       });
     });
@@ -7727,6 +7739,7 @@
     });
     igFeedEl.querySelectorAll('.ig-feed-caption').forEach(autoResizeTextarea);
     igDetailViewEl.scrollTop = scrollTop;
+    igApplySchedClasses();
   }
 
   // Après une modification des diapos d'un post : met à jour ce post dans le fil, la grille et le
