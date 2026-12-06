@@ -7188,7 +7188,11 @@
     // data-order-key, enableDragReorder les ignore).
     const igWeekInfo = (ts)=>{
       if(!ts) return {key:'none', label:'Sans date'};
-      const d = new Date(ts);
+      let d = new Date(ts);
+      // La liste commence à la semaine 47 (lundi 16 novembre 2026) : les posts créés avant sont
+      // rangés dans cette semaine-là.
+      const igFirstWeek = new Date(2026, 10, 16);
+      if(d < igFirstWeek) d = igFirstWeek;
       const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
       const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
       const k = `${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
