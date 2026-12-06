@@ -1317,6 +1317,13 @@
   .ig-sd-state{font-weight:400; font-size:0.75em; letter-spacing:0.06em; text-transform:uppercase; opacity:0.85;}
   .ig-grid-cell > .ig-sched-date{font-size:0.8rem;}
   .ig-feed-post > .ig-sched-date{font-size:1.15rem;}
+  /* Semaine à la couleur du statut (au lieu du noir) ; semaine, date et statut alignés (même largeur, centrés). */
+  .ig-sd-wk, .ig-sd-date, .ig-sd-state{box-sizing:border-box; width:5.4em; text-align:center; padding-left:0; padding-right:0;}
+  .ig-sd-wk.st-draft{background:var(--st-draft); color:var(--st-draft-ink);}
+  .ig-sd-wk.st-scheduled{background:var(--st-scheduled); color:var(--st-scheduled-ink);}
+  .ig-sd-wk.st-published{background:var(--st-published); color:var(--st-published-ink);}
+  .ig-grid-placeholder{align-items:center;}
+  .ig-grid-placeholder .ig-sd-wk, .ig-grid-placeholder .ig-sd-date, .ig-grid-placeholder .ig-ph-status{width:5.4em; text-align:center; box-sizing:border-box; padding-left:0; padding-right:0;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7205,7 +7212,7 @@
             const dateTxt = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); el.appendChild(tag); }
             tag.className = 'ig-sched-date' + (isDraft ? ' is-draft' : '');
-            tag.innerHTML = (isFeed ? `<span class="ig-sd-state ${isDraft ? 'st-draft' : 'st-scheduled'}">${isDraft ? 'À créer' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
+            tag.innerHTML = (isFeed ? `<span class="ig-sd-state ${isDraft ? 'st-draft' : 'st-scheduled'}">${isDraft ? 'À créer' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk ${isDraft ? 'st-draft' : 'st-scheduled'}">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
           } else if(tag){
             tag.remove();
           }
@@ -7233,7 +7240,7 @@
   function phHtml(ph){
     const [y, m, d] = ph.date.split('-').map(Number);
     const wk = `S${isoWeekNumber(ph.date) - 1}`;
-    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span><span class="ig-ph-status">À créer</span></div>`;
+    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span><span class="ig-ph-status">À créer</span></div>`;
   }
   function renderIgGrid(){
     if(igPosts.length === 0){
