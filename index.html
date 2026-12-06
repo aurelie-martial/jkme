@@ -1285,7 +1285,7 @@
   /* Post programmé : filtre noir à 50 % par-dessus, avec la date de publication prévue centrée. */
   .ig-feed-post{position:relative;}
   .ig-sched-date{position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; text-align:center; background:rgba(0,0,0,0.5); color:#fff; font-weight:700; letter-spacing:0.02em; white-space:pre-line; pointer-events:none;}
-  .ig-grid-cell > .ig-sched-date{font-size:0.85rem;}
+  .ig-grid-cell > .ig-sched-date{font-size:0.85rem; line-height:1.35; text-transform:capitalize;}
   .ig-feed-post > .ig-sched-date{font-size:1.1rem; line-height:1.5; text-transform:capitalize;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
@@ -7155,10 +7155,13 @@
           const isFeed = el.classList.contains('ig-feed-post');
           let tag = el.querySelector(':scope > .ig-sched-date');
           if(on && d){
-            const short = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
-            const long = new Date(d[0], d[1]-1, d[2]).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+            const dayObj = new Date(d[0], d[1]-1, d[2]);
+            // Même numérotation que la liste des semaines (S47 = semaine du 23/11) ; jour = 3 premières lettres.
+            const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
+            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 3);
+            const short = `${wk}\n${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); tag.className = 'ig-sched-date'; el.appendChild(tag); }
-            tag.textContent = isFeed ? `Programmé\n${long}` : short;
+            tag.textContent = isFeed ? `Programmé\n${short}` : short;
           } else if(tag){
             tag.remove();
           }
