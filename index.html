@@ -1304,11 +1304,12 @@
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.6) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(0,0,0,0.3);}
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
   .ig-grid-placeholder{aspect-ratio:3/4; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px; text-align:center; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink-soft); font-style:italic; font-size:0.62rem; line-height:1.25; overflow:hidden;}
-  .ig-ph-date{font-weight:600;}
+  .ig-grid-placeholder .ig-sd-date{color:var(--ink); font-style:normal;}
+  .ig-grid-placeholder .ig-sd-wk{font-style:normal; font-size:0.66rem; padding:2px 8px;}
   .ig-ph-title{font-size:0.58rem;}
   .ig-sched-date{flex-direction:column; gap:5px;}
-  .ig-sd-wk{font-weight:400; font-size:0.9em;}                      /* numéro de semaine : graisse normale */
-  .ig-sd-date{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* date sur fond noir */
+  .ig-sd-wk{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* semaine sur fond noir */
+  .ig-sd-date{font-weight:400;}                                      /* date (jour/mois) en graisse normale */
   .ig-sd-state{font-weight:400; font-size:0.75em; letter-spacing:0.06em; text-transform:uppercase; opacity:0.85;}
   .ig-grid-cell > .ig-sched-date{font-size:0.8rem;}
   .ig-feed-post > .ig-sched-date{font-size:1.15rem;}
@@ -7191,10 +7192,9 @@
           let tag = el.querySelector(':scope > .ig-sched-date');
           if(on && d){
             const dayObj = new Date(d[0], d[1]-1, d[2]);
-            // Même numérotation que la liste des semaines (S47 = semaine du 23/11) ; jour = 1re lettre.
+            // Même numérotation que la liste des semaines (S47 = semaine du 23/11) 
             const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
-            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1);
-            const dateTxt = `${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
+            const dateTxt = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); el.appendChild(tag); }
             tag.className = 'ig-sched-date' + (isDraft ? ' is-draft' : '');
             tag.innerHTML = (isFeed ? `<span class="ig-sd-state">${isDraft ? 'Brouillon' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
@@ -7224,8 +7224,8 @@
   }
   function phHtml(ph){
     const [y, m, d] = ph.date.split('-').map(Number);
-    const dow = new Date(y, m-1, d).toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1);
-    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-ph-date">${dow} ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
+    const wk = `S${isoWeekNumber(ph.date) - 1}`;
+    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
   }
   function renderIgGrid(){
     if(igPosts.length === 0){
