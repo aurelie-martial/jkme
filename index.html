@@ -1275,9 +1275,10 @@
   .ig-cal-dots{display:flex; flex-wrap:wrap; justify-content:center; gap:3px;}
   .ig-cal-dot{width:9px; height:9px; border-radius:50%; border:none; padding:0; cursor:default;}
   .ig-cal-dot.is-app{cursor:pointer;}
-  .ig-cal-dot.published{background:var(--menthe);}
-  .ig-cal-dot.scheduled{background:var(--rose);}
-  .ig-cal-dot.draft{background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft);}
+  .ig-cal-dot{box-shadow:inset 0 0 0 1px rgba(0,0,0,0.12);}
+  .ig-cal-dot.published{background:var(--st-published);}
+  .ig-cal-dot.scheduled{background:var(--st-scheduled);}
+  .ig-cal-dot.draft{background:var(--st-draft);}
   .ig-cal-legend{display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:0.62rem; color:var(--ink-soft);}
   .ig-cal-legend i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:3px; vertical-align:-1px;}
   .ig-cal-count{font-size:0.66rem; color:var(--ink-soft); margin-top:4px;}
@@ -1308,7 +1309,7 @@
   .ig-sd-wk, .ig-sd-date{font-size:1em; line-height:1.3;}
   .ig-grid-placeholder .ig-sd-date{color:var(--ink); font-style:normal; font-size:0.7rem;}
   .ig-grid-placeholder .ig-sd-wk{font-style:normal; font-size:0.7rem; padding:2px 8px;}
-  .ig-ph-status{font-style:normal; font-size:0.56rem; font-weight:700; letter-spacing:0.03em; padding:1px 7px; border-radius:999px; background:#FED7AA; color:#9A3412; margin-top:2px;}
+  .ig-ph-status{font-style:normal; font-size:0.56rem; font-weight:700; letter-spacing:0.03em; padding:1px 7px; border-radius:999px; background:var(--st-draft); color:var(--st-draft-ink); margin-top:2px;}
   .ig-ph-title{font-size:0.58rem;}
   .ig-sched-date{flex-direction:column; gap:5px;}
   .ig-sd-wk{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* semaine sur fond noir */
@@ -1323,9 +1324,13 @@
   #igPostPills .scene-pill{font-size:0.8rem; font-weight:600; padding:8px 12px; width:auto;}
   #igPostPills .ig-status-badge{flex:0 0 70px; width:70px; padding:3px 0; text-align:center;}
   #sceneSubviewPosts .ig-editor-row{flex-direction:row-reverse;}
-  .ig-status-published{background:var(--menthe); color:#fff;}
-  .ig-status-scheduled{background:var(--rose); color:#fff;}
-  .ig-status-draft{background:none; color:var(--ink-soft); border-color:var(--line);}
+  /* Couleurs des statuts reprises du planning éditorial : À créer orange, Programmé bleu, Publié vert. */
+  :root{--st-draft:#FFE0B2; --st-draft-ink:#9A3412; --st-scheduled:#90CAF9; --st-scheduled-ink:#0D47A1; --st-published:#A5D6A7; --st-published-ink:#1B5E20;}
+  .ig-status-published{background:var(--st-published); color:var(--st-published-ink);}
+  .ig-status-scheduled{background:var(--st-scheduled); color:var(--st-scheduled-ink);}
+  .ig-status-draft{background:var(--st-draft); color:var(--st-draft-ink);}
+  .ig-sd-state.st-draft{background:var(--st-draft); color:var(--st-draft-ink); opacity:1; padding:2px 8px; border-radius:999px; font-weight:700;}
+  .ig-sd-state.st-scheduled{background:var(--st-scheduled); color:var(--st-scheduled-ink); opacity:1; padding:2px 8px; border-radius:999px; font-weight:700;}
   /* Titres de semaine : semaines passées repliables (menu déroulant), semaine en cours dans une pastille. */
   .ig-week-hidden{display:none !important;}
   .ig-week-head{display:flex; align-items:center; gap:6px;}
@@ -7200,7 +7205,7 @@
             const dateTxt = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); el.appendChild(tag); }
             tag.className = 'ig-sched-date' + (isDraft ? ' is-draft' : '');
-            tag.innerHTML = (isFeed ? `<span class="ig-sd-state">${isDraft ? 'Brouillon' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
+            tag.innerHTML = (isFeed ? `<span class="ig-sd-state ${isDraft ? 'st-draft' : 'st-scheduled'}">${isDraft ? 'À créer' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
           } else if(tag){
             tag.remove();
           }
@@ -7493,7 +7498,7 @@
       if(m > igLastMonday) igLastMonday = m;
     });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-    const igStatusLabels = {published:'Publié', scheduled:'Programmé', draft:'Brouillon'};
+    const igStatusLabels = {published:'Publié', scheduled:'Programmé', draft:'À créer'};
     const igPillHtml = (p, weekIsPast, hidden, blk)=>{
       // Statut : choisi à la main (clic sur la pastille) ; sinon "Publié" pour les semaines passées
       // et "Brouillon" pour la semaine en cours et les suivantes.
@@ -7506,7 +7511,7 @@
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
           <span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt || '&nbsp;'}</span>
-          <button type="button" class="ig-status-badge ig-status-${status}" data-status-key="${p.id}" title="Changer le statut (Brouillon → Programmé → Publié)">${igStatusLabels[status]}</button>
+          <button type="button" class="ig-status-badge ig-status-${status}" data-status-key="${p.id}" title="Changer le statut (À créer → Programmé → Publié)">${igStatusLabels[status]}</button>
           <div class="ig-pill-actions">
             <button type="button" class="scene-pill-rename" data-rename-key="${p.id}" title="Renommer ce post dans le menu">✎</button>
             <button type="button" class="scene-pill-del" data-del-key="${p.id}" title="Supprimer ce post">✕</button>
