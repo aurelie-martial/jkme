@@ -7202,7 +7202,10 @@
     };
     const igWeekKeyOf = (m)=> `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
     const igWeeks = new Map();
-    let igLastMonday = igMondayOf(new Date());
+    // Semaines à venir (pour préparer les posts pas encore en ligne) : 8 semaines après la semaine
+    // en cours, plus loin si un post y a déjà été placé.
+    const igThisMonday = igMondayOf(new Date());
+    let igLastMonday = new Date(igThisMonday.getFullYear(), igThisMonday.getMonth(), igThisMonday.getDate() + 8*7);
     igPosts.forEach(p=>{
       const m = igWeekMonday(p);
       const k = igWeekKeyOf(m);
@@ -7228,7 +7231,7 @@
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
       const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
       const k = igWeekKeyOf(m);
-      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}</div>`;
+      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}${m.getTime() === igThisMonday.getTime() ? ' · en cours' : ''}</div>`;
       igHtml += (igWeeks.get(k) || []).map(igPillHtml).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
