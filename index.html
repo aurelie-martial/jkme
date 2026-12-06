@@ -7234,7 +7234,7 @@
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
       const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
       const k = igWeekKeyOf(m);
-      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}${m.getTime() === igThisMonday.getTime() ? ' · en cours' : ''}</div>`;
+      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">S${isoWeekNumber(k)} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}${m.getTime() === igThisMonday.getTime() ? ' · en cours' : ''}</div>`;
       igHtml += (igWeeks.get(k) || []).map(p=> igPillHtml(p, m > igThisMonday)).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
