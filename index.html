@@ -1255,7 +1255,10 @@
   }
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
   /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
-  .ig-sched-badge{flex:0 0 auto; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; background:var(--rose); color:#fff; white-space:nowrap;}
+  .ig-status-badge{flex:0 0 auto; font-family:inherit; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; border:1px solid transparent; cursor:pointer; white-space:nowrap;}
+  .ig-status-published{background:var(--menthe); color:#fff;}
+  .ig-status-scheduled{background:var(--rose); color:#fff;}
+  .ig-status-draft{background:none; color:var(--ink-soft); border-color:var(--line);}
   /* Titres de semaine : semaines passées repliables (menu déroulant), semaine en cours dans une pastille. */
   .ig-week-hidden{display:none !important;}
   .ig-week-head{display:flex; align-items:center; gap:6px;}
@@ -7201,7 +7204,7 @@
     // semaine 47 (ou sans date) sont rangés dans la semaine 47. L'ordre de la grille Instagram
     // (igPosts) n'est pas modifié : c'est seulement un regroupement visuel.
     const igMondayOf = (d)=> new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
-    const igFirstMonday = new Date(2026, 10, 16);
+    const igFirstMonday = new Date(2026, 10, 23);  // S47 = semaine du lancement (lundi 23/11/2026)
     const igWeekMonday = (post)=>{
       let m = igFirstMonday;
       if(post.weekOf){
@@ -7226,14 +7229,18 @@
       if(m > igLastMonday) igLastMonday = m;
     });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-    const igPillHtml = (p, scheduled, hidden)=>{
+    const igStatusLabels = {published:'Publié', scheduled:'Programmé', draft:'Brouillon'};
+    const igPillHtml = (p, weekIsPast, hidden)=>{
+      // Statut : choisi à la main (clic sur la pastille) ; sinon "Publié" pour les semaines passées
+      // et "Brouillon" pour la semaine en cours et les suivantes.
+      const status = p.status || (weekIsPast ? 'published' : 'draft');
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
         <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
-          ${scheduled ? '<span class="ig-sched-badge" title="Programmé : prévu pour une semaine à venir">Programmé</span>' : ''}
+          <button type="button" class="ig-status-badge ig-status-${status}" data-status-key="${p.id}" title="Changer le statut (Brouillon → Programmé → Publié)">${igStatusLabels[status]}</button>
           <div class="ig-pill-actions">
             <button type="button" class="scene-pill-rename" data-rename-key="${p.id}" title="Renommer ce post dans le menu">✎</button>
             <button type="button" class="scene-pill-del" data-del-key="${p.id}" title="Supprimer ce post">✕</button>
@@ -7249,16 +7256,27 @@
       // Une semaine passée est dépliée si on l'a ouverte, ou si le post affiché s'y trouve.
       const hasActive = igDetailVisible && weekPosts.some(p=> String(p.id) === String(currentIgPostId));
       const collapsed = isPast && !igOpenWeeks.has(k) && !hasActive;
-      const title = `S${isoWeekNumber(k)} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
+      const title = `S${isoWeekNumber(k) - 1} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
       const cls = 'scene-pills-section-label ig-week-head' + (isPast ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current' : '');
       igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isPast ? ' data-week-toggle' : ''}>`
         + (isPast ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
         + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
         + (isPast ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
         + `</div>`;
-      igHtml += weekPosts.map(p=> igPillHtml(p, m > igThisMonday, collapsed)).join('');
+      igHtml += weekPosts.map(p=> igPillHtml(p, isPast, collapsed)).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
+    igPostPillsEl.querySelectorAll('.ig-status-badge').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const post = igPosts.find(x=> String(x.id) === btn.dataset.statusKey);
+        if(!post) return;
+        const cur = ['published','scheduled','draft'].find(v=> btn.classList.contains('ig-status-'+v)) || 'draft';
+        post.status = {draft:'scheduled', scheduled:'published', published:'draft'}[cur];
+        saveIgPosts();
+        renderIgPostPills();
+      });
+    });
     igPostPillsEl.querySelectorAll('[data-week-toggle]').forEach(h=>{
       h.addEventListener('click', ()=>{
         const k = h.dataset.weekKey;
