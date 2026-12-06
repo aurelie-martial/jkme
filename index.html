@@ -1282,8 +1282,10 @@
   #sceneSubviewPosts .ig-editor-row{justify-content:center;}
   #sceneSubviewPosts .ig-side-col{flex:0 0 auto; width:300px; min-width:0;}
   #sceneSubviewPosts .ig-side-col:not(:has(> #igPostEditPanel:not([style*="display:none"]):not([style*="display: none"]))){display:none;}
-  .ig-grid-cell.ig-scheduled, .ig-feed-post.ig-scheduled{opacity:0.45;}
-  .ig-grid-cell.ig-scheduled:hover{opacity:0.6;}
+  .ig-grid-cell.ig-scheduled > img, .ig-feed-post.ig-scheduled > :not(.ig-sched-date){opacity:0.45;}
+  .ig-sched-date{font-weight:700; letter-spacing:0.02em;}
+  .ig-grid-cell > .ig-sched-date{position:absolute; top:4px; left:50%; transform:translateX(-50%); z-index:2; background:rgba(38,38,38,0.78); color:#fff; font-size:0.62rem; padding:2px 7px; border-radius:999px; white-space:nowrap; pointer-events:none;}
+  .ig-feed-post > .ig-sched-date{background:var(--rose); color:#fff; font-size:0.72rem; padding:5px 12px; text-transform:capitalize;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7144,8 +7146,22 @@
   function igApplySchedClasses(){
     igPosts.forEach(p=>{
       const on = p.status === 'scheduled';
+      const d = p.pubDate ? p.pubDate.split('-').map(Number) : null;
       document.querySelectorAll(`.ig-grid-cell[data-post-id="${p.id}"], .ig-feed-post[data-post-id="${p.id}"]`)
-        .forEach(el=> el.classList.toggle('ig-scheduled', on));
+        .forEach(el=>{
+          el.classList.toggle('ig-scheduled', on);
+          // Date de publication prévue, affichée au-dessus du post programmé.
+          const isFeed = el.classList.contains('ig-feed-post');
+          let tag = el.querySelector(':scope > .ig-sched-date');
+          if(on && d){
+            const short = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
+            const long = new Date(d[0], d[1]-1, d[2]).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+            if(!tag){ tag = document.createElement('div'); tag.className = 'ig-sched-date'; isFeed ? el.prepend(tag) : el.appendChild(tag); }
+            tag.textContent = isFeed ? `Programmé · ${long}` : short;
+          } else if(tag){
+            tag.remove();
+          }
+        });
     });
   }
   function renderIgGrid(){
