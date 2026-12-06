@@ -1295,7 +1295,7 @@
      dessinées par ::after pour traverser l'espace entre les lignes. */
   .ig-blk{position:relative; padding-left:7px !important; padding-right:7px !important;}
   .ig-blk::after{content:''; position:absolute; left:0; right:0; top:0; bottom:-4px; border-left:2px solid var(--lavande); border-right:2px solid var(--lavande); pointer-events:none;}
-  .ig-blk-top{padding-top:6px !important; margin-top:6px;}
+  .ig-blk-top{padding-top:6px !important; margin:6px 0 0 !important;}  /* pas de marge sous le titre : le cadre reste continu */
   .ig-blk-top::after{border-top:2px solid var(--lavande); border-radius:10px 10px 0 0;}
   .ig-blk-bottom{padding-bottom:6px !important;}
   .ig-blk-bottom::after{bottom:0; border-bottom:2px solid var(--lavande); border-radius:0 0 10px 10px;}
