@@ -7183,31 +7183,33 @@
       igPostPillsEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant.</div>`;
       return;
     }
-    // Séparation par semaine (lundi → dimanche) d'après la date du post, affichée comme dans le
-    // fil. Simple repère visuel : l'ordre de la grille ne change pas (les en-têtes n'ont pas de
-    // data-order-key, enableDragReorder les ignore).
-    const igWeekInfo = (ts)=>{
-      if(!ts) return {key:'none', label:'Sans date'};
-      let d = new Date(ts);
-      // La liste commence à la semaine 47 (lundi 16 novembre 2026) : les posts créés avant sont
-      // rangés dans cette semaine-là.
-      const igFirstWeek = new Date(2026, 10, 16);
-      if(d < igFirstWeek) d = igFirstWeek;
-      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
-      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
-      const k = `${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
-      const wk = isoWeekNumber(k);
-      const f = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-      return {key:k, label:`Semaine ${wk} · ${f(mon)} – ${f(sun)}`};
+    // Séparation par semaine (lundi → dimanche) d'après la date du post (celle affichée dans le fil).
+    // La semaine 47 (lundi 16 novembre 2026) est tout en bas ; les semaines suivantes s'empilent
+    // au-dessus, la plus récente en haut, même si elles sont vides. Les posts créés avant la
+    // semaine 47 (ou sans date) sont rangés dans la semaine 47. L'ordre de la grille Instagram
+    // (igPosts) n'est pas modifié : c'est seulement un regroupement visuel.
+    const igMondayOf = (d)=> new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
+    const igFirstMonday = new Date(2026, 10, 16);
+    const igWeekMonday = (ts)=>{
+      if(!ts) return igFirstMonday;
+      const m = igMondayOf(new Date(ts));
+      return m < igFirstMonday ? igFirstMonday : m;
     };
-    let igLastWeekKey = null;
-    igPostPillsEl.innerHTML = igPosts.map(p=>{
+    const igWeekKeyOf = (m)=> `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
+    const igWeeks = new Map();
+    let igLastMonday = igMondayOf(new Date());
+    igPosts.forEach(p=>{
+      const m = igWeekMonday(p.createdAt);
+      const k = igWeekKeyOf(m);
+      if(!igWeeks.has(k)) igWeeks.set(k, []);
+      igWeeks.get(k).push(p);
+      if(m > igLastMonday) igLastMonday = m;
+    });
+    const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
+    const igPillHtml = (p)=>{
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
-      const wi = igWeekInfo(p.createdAt);
-      const header = wi.key !== igLastWeekKey ? `<div class="scene-pills-section-label">${wi.label}</div>` : '';
-      igLastWeekKey = wi.key;
-      return header + `
+      return `
         <div class="scene-pill-row" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
@@ -7216,7 +7218,15 @@
             <button type="button" class="scene-pill-del" data-del-key="${p.id}" title="Supprimer ce post">✕</button>
           </div>
         </div>`;
-    }).join('');
+    };
+    let igHtml = '';
+    for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
+      const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
+      const k = igWeekKeyOf(m);
+      igHtml += `<div class="scene-pills-section-label">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}</div>`;
+      igHtml += (igWeeks.get(k) || []).map(igPillHtml).join('');
+    }
+    igPostPillsEl.innerHTML = igHtml;
     igPostPillsEl.querySelectorAll('.scene-pill').forEach(btn=>{
       btn.addEventListener('click', ()=> selectIgPost(btn.dataset.idx));
     });
