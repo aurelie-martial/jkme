@@ -1289,6 +1289,9 @@
   /* Post programmé : filtre noir à 50 % par-dessus, avec la date de publication prévue centrée. */
   .ig-feed-post{position:relative;}
   .ig-sched-date{position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; text-align:center; background:rgba(0,0,0,0.5); color:#fff; font-weight:700; letter-spacing:0.02em; white-space:pre-line; pointer-events:none;}
+  /* Posts de la semaine en cours : encadrés (grille, fil et liste). */
+  .ig-grid-cell.ig-this-week::after, .ig-feed-post.ig-this-week::after{content:''; position:absolute; inset:0; border:3px solid var(--lavande); border-radius:inherit; pointer-events:none; z-index:4;}
+  .scene-pill-row.ig-this-week{box-shadow:0 0 0 2px var(--lavande); border-radius:10px;}
   .ig-sched-date{flex-direction:column; gap:5px;}
   .ig-sd-wk{font-weight:400; font-size:0.9em;}                      /* numéro de semaine : graisse normale */
   .ig-sd-date{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* date sur fond noir */
@@ -7152,6 +7155,13 @@
   }
 
   // Posts programmés : opacité réduite dans la grille et dans le fil de la simulation.
+  // Le post est-il prévu (ou paru) cette semaine, du lundi au dimanche ?
+  function igIsThisWeek(p){
+    if(!p.pubDate) return false;
+    const [y, m, d] = p.pubDate.split('-').map(Number);
+    const monOf = (dt)=> new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)).getTime();
+    return monOf(new Date(y, m-1, d)) === monOf(new Date());
+  }
   function igApplySchedClasses(){
     igPosts.forEach(p=>{
       const on = p.status === 'scheduled';
@@ -7159,6 +7169,7 @@
       document.querySelectorAll(`.ig-grid-cell[data-post-id="${p.id}"], .ig-feed-post[data-post-id="${p.id}"]`)
         .forEach(el=>{
           el.classList.toggle('ig-scheduled', on);
+          el.classList.toggle('ig-this-week', igIsThisWeek(p));
           // Date de publication prévue, affichée au-dessus du post programmé.
           const isFeed = el.classList.contains('ig-feed-post');
           let tag = el.querySelector(':scope > .ig-sched-date');
@@ -7438,7 +7449,7 @@
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
-        <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}" data-order-key="${p.id}">
+        <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}${igIsThisWeek(p) ? ' ig-this-week' : ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
           <span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt || '&nbsp;'}</span>
