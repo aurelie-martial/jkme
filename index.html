@@ -1330,6 +1330,7 @@
   .ig-grid-placeholder .ig-sd-wk, .ig-grid-placeholder .ig-sd-date{font-size:0.8rem !important;}
   .ig-grid-placeholder{gap:5px;}
   .ig-grid-placeholder .ig-ph-title{position:absolute; left:6px; right:6px; top:calc(50% + 2.9em); margin:0;}
+  .ig-ph-pill{font-style:italic; color:var(--ink-soft); background:#fff; border:1px dashed var(--line); text-align:left; cursor:default; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7243,6 +7244,18 @@
       return out;
     }catch(e){ return []; }
   }
+  function igListPlaceholders(){
+    try{
+      const appCount = {};
+      igPosts.forEach(p=>{ if(p.pubDate) appCount[p.pubDate] = (appCount[p.pubDate]||0) + 1; });
+      const seen = {}, out = [];
+      IG_CAL_PLAN.forEach(([d, st, fmt, title])=>{
+        seen[d] = (seen[d]||0) + 1;
+        if(seen[d] > (appCount[d]||0)) out.push({date:d, title, fmt});
+      });
+      return out;
+    }catch(e){ return []; }
+  }
   function phHtml(ph){
     const [y, m, d] = ph.date.split('-').map(Number);
     const wk = `S${isoWeekNumber(ph.date) - 1}`;
@@ -7534,10 +7547,23 @@
           </div>
         </div>`;
     };
+    // Posts prévus au planning mais pas encore créés : lignes grisées « À créer » dans leur semaine.
+    const igPhRowHtml = (ph, hidden, blk)=>{
+      const dateTxt = ph.date.split('-').reverse().slice(0,2).join('/');
+      return `
+        <div class="scene-pill-row ig-ph-row${hidden ? ' ig-week-hidden' : ''}${blk || ''}">
+          <span class="scene-drag-handle" style="visibility:hidden">⠿</span>
+          <span class="scene-pill ig-ph-pill" title="Prévu au planning, pas encore créé">${escapeHtml(ph.title)}</span>
+          <span class="ig-pub-date">${dateTxt}</span>
+          <span class="ig-status-badge ig-status-draft">À créer</span>
+          <div class="ig-pill-actions" style="visibility:hidden"><button type="button" class="scene-pill-rename">✎</button><button type="button" class="scene-pill-del">✕</button></div>
+        </div>`;
+    };
     let igHtml = '';
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
       const k = igWeekKeyOf(m);
       const weekPosts = igWeeks.get(k) || [];
+      const weekPhs = igListPlaceholders().filter(ph=> igWeekKeyOf(igMondayOf(new Date(...ph.date.split('-').map((v,i)=> i===1 ? v-1 : +v)))) === k);
       const isPast = m < igThisMonday;
       const isCurrent = m.getTime() === igThisMonday.getTime();
       // Une semaine passée est dépliée si on l'a ouverte, ou si le post affiché s'y trouve.
@@ -7545,13 +7571,14 @@
       const isFold = !isCurrent;   // toutes les semaines sont repliables, sauf la semaine en cours
       const collapsed = isFold && !igOpenWeeks.has(k) && !hasActive;
       const title = `S${isoWeekNumber(k) - 1} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
-      const cls = 'scene-pills-section-label ig-week-head' + (isFold ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length === 0 ? ' ig-blk-bottom' : '') : '');
+      const cls = 'scene-pills-section-label ig-week-head' + (isFold ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length + weekPhs.length === 0 ? ' ig-blk-bottom' : '') : '');
       igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isFold ? ' data-week-toggle' : ''}>`
         + (isFold ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
         + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
         + (isFold ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
         + `</div>`;
-      igHtml += weekPosts.map((p, idx)=> igPillHtml(p, isPast, collapsed, isCurrent ? ' ig-blk' + (idx === weekPosts.length - 1 ? ' ig-blk-bottom' : '') : '')).join('');
+      igHtml += weekPosts.map((p, idx)=> igPillHtml(p, isPast, collapsed, isCurrent ? ' ig-blk' + ((idx === weekPosts.length - 1 && !weekPhs.length) ? ' ig-blk-bottom' : '') : '')).join('');
+      igHtml += weekPhs.map((ph, idx)=> igPhRowHtml(ph, collapsed, isCurrent ? ' ig-blk' + (idx === weekPhs.length - 1 ? ' ig-blk-bottom' : '') : '')).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
     igPostPillsEl.querySelectorAll('.ig-status-badge').forEach(btn=>{
