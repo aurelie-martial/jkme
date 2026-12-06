@@ -1285,8 +1285,12 @@
   /* Post programmé : filtre noir à 50 % par-dessus, avec la date de publication prévue centrée. */
   .ig-feed-post{position:relative;}
   .ig-sched-date{position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; text-align:center; background:rgba(0,0,0,0.5); color:#fff; font-weight:700; letter-spacing:0.02em; white-space:pre-line; pointer-events:none;}
-  .ig-grid-cell > .ig-sched-date{font-size:0.85rem; line-height:1.35; text-transform:capitalize;}
-  .ig-feed-post > .ig-sched-date{font-size:1.1rem; line-height:1.5; text-transform:capitalize;}
+  .ig-sched-date{flex-direction:column; gap:5px;}
+  .ig-sd-wk{font-weight:400; font-size:0.9em;}                      /* numéro de semaine : graisse normale */
+  .ig-sd-date{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* date sur fond noir */
+  .ig-sd-state{font-weight:400; font-size:0.75em; letter-spacing:0.06em; text-transform:uppercase; opacity:0.85;}
+  .ig-grid-cell > .ig-sched-date{font-size:0.8rem;}
+  .ig-feed-post > .ig-sched-date{font-size:1.15rem;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7156,12 +7160,12 @@
           let tag = el.querySelector(':scope > .ig-sched-date');
           if(on && d){
             const dayObj = new Date(d[0], d[1]-1, d[2]);
-            // Même numérotation que la liste des semaines (S47 = semaine du 23/11) ; jour = 3 premières lettres.
+            // Même numérotation que la liste des semaines (S47 = semaine du 23/11) ; jour = 1re lettre.
             const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
-            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 3);
-            const short = `${wk}\n${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
+            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1).toUpperCase();
+            const dateTxt = `${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); tag.className = 'ig-sched-date'; el.appendChild(tag); }
-            tag.textContent = isFeed ? `Programmé\n${short}` : short;
+            tag.innerHTML = (isFeed ? '<span class="ig-sd-state">Programmé</span>' : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
           } else if(tag){
             tag.remove();
           }
