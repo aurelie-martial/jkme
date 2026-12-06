@@ -7277,14 +7277,16 @@
 
   // Semaines passées repliées par défaut ; celles qu'on déplie restent dépliées (le temps de la session).
   const igOpenWeeks = new Set();
-  // Dates et statuts repris du planning éditorial (6 décembre 2026), appliqués une seule fois à chaque
+  // Dates et statuts repris du planning éditorial (6 décembre 2026) ; dates des posts parus corrigées d'après
+  // Instagram (Meta, 6 décembre 2026). Appliqués une seule fois à chaque
   // post reconnu par son nom ; ensuite tout reste modifiable à la main (pastille de statut, glisser).
+  const IG_PLANNING_VERSION = 2;  // 2 = dates des posts parus corrigées d'après Instagram
   const IG_PLANNING = [
     {key:'ce compte',   date:'2026-11-25', status:'published'},
     {key:'video', exact:true, date:'2026-11-25', status:'published'},
-    {key:'chiffre',     date:'2026-11-27', status:'published'},
+    {key:'chiffre',     date:'2026-11-28', status:'published'},
     {key:'confiance',   date:'2026-12-01', status:'published'},
-    {key:'isolement',   date:'2026-12-03', status:'published'},
+    {key:'isolement',   date:'2026-12-04', status:'published'},
     {key:'kiff',        date:'2026-12-06', status:'scheduled'},
     {key:'amie',        date:'2026-12-08', status:'scheduled'},
     {key:'psychosomatique', date:'2026-12-10', status:'scheduled'},
@@ -7297,10 +7299,9 @@
   const IG_CAL_PLAN = [
     ['2026-11-25','published','Réel','Post 1 — Le réel de lancement'],
     ['2026-11-25','published','Carrousel','Post 2 — Ce compte, c’est quoi ?'],
-    ['2026-11-25','published','Story','Aujourd’hui, 25 novembre'],
-    ['2026-11-27','published','Carrousel','Les chiffres clés'],
+    ['2026-11-28','published','Carrousel','Les chiffres clés'],
     ['2026-12-01','published','Image unique','Phrase choc : confiance'],
-    ['2026-12-03','published','Réel','Comment l’isolement s’installe'],
+    ['2026-12-04','published','Réel','Comment l’isolement s’installe'],
     ['2026-12-06','scheduled','Carrousel','3 kiffs par jour'],
     ['2026-12-08','scheduled','Image unique','Une amie sous emprise ?'],
     ['2026-12-10','scheduled','Réel','Quand le corps dit stop'],
@@ -7388,13 +7389,13 @@
   function igSyncPlanning(){
     let changed = false;
     igPosts.forEach(p=>{
-      if(p.planningSynced) return;
+      if(p.planningSynced === IG_PLANNING_VERSION) return;
       const label = ((p.menuName || '').trim() || (p.caption || '').trim()).toLowerCase();
       const hit = IG_PLANNING.find(e=> e.exact ? label === e.key : label.includes(e.key));
       if(!hit) return;
       p.pubDate = hit.date;
-      p.status = hit.status;
-      p.planningSynced = true;
+      if(!p.planningSynced) p.status = hit.status;   // le statut choisi à la main n'est plus écrasé
+      p.planningSynced = IG_PLANNING_VERSION;
       changed = true;
     });
     if(changed){ saveIgPosts(); igApplySchedClasses(); }
