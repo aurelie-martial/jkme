@@ -1291,7 +1291,15 @@
   .ig-sched-date{position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; text-align:center; background:rgba(0,0,0,0.5); color:#fff; font-weight:700; letter-spacing:0.02em; white-space:pre-line; pointer-events:none;}
   /* Posts de la semaine en cours : encadrés (grille, fil et liste). */
   .ig-grid-cell.ig-this-week::after, .ig-feed-post.ig-this-week::after{content:''; position:absolute; inset:0; border:3px solid var(--lavande); border-radius:inherit; pointer-events:none; z-index:4;}
-  .scene-pill-row.ig-this-week{box-shadow:0 0 0 2px var(--lavande); border-radius:10px;}
+  /* Semaine en cours dans la liste : un seul cadre autour du bloc (titre + posts). Les bordures sont
+     dessinées par ::after pour traverser l'espace entre les lignes. */
+  .ig-blk{position:relative; padding-left:7px !important; padding-right:7px !important;}
+  .ig-blk::after{content:''; position:absolute; left:0; right:0; top:0; bottom:-4px; border-left:2px solid var(--lavande); border-right:2px solid var(--lavande); pointer-events:none;}
+  .ig-blk-top{padding-top:6px !important; margin-top:6px;}
+  .ig-blk-top::after{border-top:2px solid var(--lavande); border-radius:10px 10px 0 0;}
+  .ig-blk-bottom{padding-bottom:6px !important;}
+  .ig-blk-bottom::after{bottom:0; border-bottom:2px solid var(--lavande); border-radius:0 0 10px 10px;}
+  .ig-blk-top.ig-blk-bottom::after{border-radius:10px;}
   .ig-sched-date{flex-direction:column; gap:5px;}
   .ig-sd-wk{font-weight:400; font-size:0.9em;}                      /* numéro de semaine : graisse normale */
   .ig-sd-date{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* date sur fond noir */
@@ -7442,7 +7450,7 @@
     });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
     const igStatusLabels = {published:'Publié', scheduled:'Programmé', draft:'Brouillon'};
-    const igPillHtml = (p, weekIsPast, hidden)=>{
+    const igPillHtml = (p, weekIsPast, hidden, blk)=>{
       // Statut : choisi à la main (clic sur la pastille) ; sinon "Publié" pour les semaines passées
       // et "Brouillon" pour la semaine en cours et les suivantes.
       const status = p.status || (weekIsPast ? 'published' : 'draft');
@@ -7450,7 +7458,7 @@
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
-        <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}${igIsThisWeek(p) ? ' ig-this-week' : ''}" data-order-key="${p.id}">
+        <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}${blk || ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
           <span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt || '&nbsp;'}</span>
@@ -7471,13 +7479,13 @@
       const hasActive = igDetailVisible && weekPosts.some(p=> String(p.id) === String(currentIgPostId));
       const collapsed = isPast && !igOpenWeeks.has(k) && !hasActive;
       const title = `S${isoWeekNumber(k) - 1} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
-      const cls = 'scene-pills-section-label ig-week-head' + (isPast ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current' : '');
+      const cls = 'scene-pills-section-label ig-week-head' + (isPast ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length === 0 ? ' ig-blk-bottom' : '') : '');
       igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isPast ? ' data-week-toggle' : ''}>`
         + (isPast ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
         + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
         + (isPast ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
         + `</div>`;
-      igHtml += weekPosts.map(p=> igPillHtml(p, isPast, collapsed)).join('');
+      igHtml += weekPosts.map((p, idx)=> igPillHtml(p, isPast, collapsed, isCurrent ? ' ig-blk' + (idx === weekPosts.length - 1 ? ' ig-blk-bottom' : '') : '')).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
     igPostPillsEl.querySelectorAll('.ig-status-badge').forEach(btn=>{
