@@ -1254,6 +1254,8 @@
     font-family:'Plus Jakarta Sans', sans-serif;
   }
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
+  /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
+  .ig-sched-badge{flex:0 0 auto; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; background:var(--rose); color:#fff; white-space:nowrap;}
   .ig-pill-actions{display:flex; align-items:center; gap:3px; flex:0 0 auto;}
 
   /* Le téléphone et le bloc de réflexion (brouillons de bio) côte à côte ; repasse en colonne
@@ -7214,13 +7216,14 @@
       if(m > igLastMonday) igLastMonday = m;
     });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-    const igPillHtml = (p)=>{
+    const igPillHtml = (p, scheduled)=>{
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
         <div class="scene-pill-row" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
+          ${scheduled ? '<span class="ig-sched-badge" title="Programmé : prévu pour une semaine à venir">Programmé</span>' : ''}
           <div class="ig-pill-actions">
             <button type="button" class="scene-pill-rename" data-rename-key="${p.id}" title="Renommer ce post dans le menu">✎</button>
             <button type="button" class="scene-pill-del" data-del-key="${p.id}" title="Supprimer ce post">✕</button>
@@ -7232,7 +7235,7 @@
       const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
       const k = igWeekKeyOf(m);
       igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}${m.getTime() === igThisMonday.getTime() ? ' · en cours' : ''}</div>`;
-      igHtml += (igWeeks.get(k) || []).map(igPillHtml).join('');
+      igHtml += (igWeeks.get(k) || []).map(p=> igPillHtml(p, m > igThisMonday)).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
     igPostPillsEl.querySelectorAll('.scene-pill').forEach(btn=>{
