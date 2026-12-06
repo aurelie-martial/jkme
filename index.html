@@ -1256,6 +1256,32 @@
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
   /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
   .ig-status-badge{flex:0 0 auto; font-family:inherit; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; border:1px solid transparent; cursor:pointer; white-space:nowrap;}
+  /* Agenda mensuel au-dessus de la liste des semaines : une pastille par post (vert = publié,
+     rose = programmé, gris = à créer / brouillon) pour voir le rythme d'un coup d'œil. */
+  .ig-month-cal{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 10px 8px;}
+  .ig-cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .ig-cal-title{font-weight:700; font-size:0.82rem; color:var(--ink); text-transform:capitalize;}
+  .ig-cal-nav{border:none; background:none; cursor:pointer; color:var(--ink-soft); font-size:0.95rem; padding:2px 8px; border-radius:6px;}
+  .ig-cal-nav:hover{background:var(--gris); color:var(--ink);}
+  .ig-cal-grid{display:grid; grid-template-columns:repeat(7, 1fr); gap:2px;}
+  .ig-cal-dow{font-size:0.6rem; font-weight:700; color:var(--ink-soft); text-align:center; padding-bottom:2px; text-transform:uppercase;}
+  .ig-cal-day{min-height:38px; border-radius:6px; padding:3px 2px 2px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:0.66rem; color:var(--ink-soft);}
+  .ig-cal-day.other{opacity:0.35;}
+  .ig-cal-day.today{background:var(--gris); color:var(--ink); font-weight:700; box-shadow:inset 0 0 0 1px var(--lavande);}
+  .ig-cal-dots{display:flex; flex-wrap:wrap; justify-content:center; gap:3px;}
+  .ig-cal-dot{width:9px; height:9px; border-radius:50%; border:none; padding:0; cursor:default;}
+  .ig-cal-dot.is-app{cursor:pointer;}
+  .ig-cal-dot.published{background:var(--menthe);}
+  .ig-cal-dot.scheduled{background:var(--rose);}
+  .ig-cal-dot.draft{background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft);}
+  .ig-cal-legend{display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:0.62rem; color:var(--ink-soft);}
+  .ig-cal-legend i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:3px; vertical-align:-1px;}
+  .ig-cal-count{font-size:0.66rem; color:var(--ink-soft); margin-top:4px;}
+  /* Simulation Instagram centrée entre le menu des semaines et le bord droit ; la colonne du
+     "Post sélectionné" n'existe que lorsque ce panneau est affiché. */
+  #sceneSubviewPosts .ig-editor-row{justify-content:center;}
+  #sceneSubviewPosts .ig-side-col{flex:0 0 auto; width:300px; min-width:0;}
+  #sceneSubviewPosts .ig-side-col:not(:has(> #igPostEditPanel:not([style*="display:none"]):not([style*="display: none"]))){display:none;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -1978,6 +2004,7 @@
     <div class="scene-subview-panel" id="sceneSubviewPosts">
       <div class="scenes-layout">
         <div class="scene-sidebar">
+          <div class="ig-month-cal" id="igMonthCal"></div>
           <div class="scene-pills" id="igPostPills"></div>
           <div class="scene-sidebar-actions">
             <button type="button" class="btn-add-subtab" id="addIgPostBtn">+ Ajouter un post</button>
@@ -7215,6 +7242,92 @@
     {key:'livres',      date:'2026-12-15', status:'scheduled'},
     {key:'kit douceur', date:'2026-12-20', status:'draft'}
   ];
+  // Copie du planning éditorial (Sheet du 6 décembre 2026) pour l'agenda mensuel : date, statut, format, titre.
+  // Pour les posts déjà dans l'appli, c'est leur propre statut qui prime (modifiable avec la pastille).
+  const IG_CAL_PLAN = [
+    ['2026-11-25','published','Réel','Post 1 — Le réel de lancement'],
+    ['2026-11-25','published','Carrousel','Post 2 — Ce compte, c’est quoi ?'],
+    ['2026-11-25','published','Story','Aujourd’hui, 25 novembre'],
+    ['2026-11-27','published','Carrousel','Les chiffres clés'],
+    ['2026-12-01','published','Image unique','Phrase choc : confiance'],
+    ['2026-12-03','published','Réel','Comment l’isolement s’installe'],
+    ['2026-12-06','scheduled','Carrousel','3 kiffs par jour'],
+    ['2026-12-08','scheduled','Image unique','Une amie sous emprise ?'],
+    ['2026-12-10','scheduled','Réel','Quand le corps dit stop'],
+    ['2026-12-12','scheduled','Carrousel','Le violentomètre'],
+    ['2026-12-15','scheduled','Carrousel','Mes lectures sur l’emprise'],
+    ['2026-12-17','draft','Réel','Le cycle de la violence'],
+    ['2026-12-20','draft','Image unique','Les fêtes, quand on vit l’emprise'],
+    ['2026-12-22','draft','Carrousel','5 choses à savoir sur moi'],
+    ['2026-12-27','draft','Réel','2 films qui montrent l’emprise'],
+    ['2026-12-29','draft','Image unique','Phrase choc : je ne disais plus rien'],
+    ['2026-12-31','draft','Carrousel','Ce que cette année m’a appris'],
+    ['2027-01-03','draft','Réel','Je te souhaite de belles reconstructions'],
+    ['2027-01-05','draft','Carrousel','L’isolement volontaire'],
+    ['2027-01-07','draft','Réel','Gaslighting : 5 phrases'],
+    ['2027-01-10','draft','Image unique','Cette année, j’y vais doucement'],
+    ['2027-01-12','draft','Carrousel','Qui appeler selon ta situation'],
+    ['2027-01-14','draft','Réel','La parole aux abonnées'],
+    ['2027-01-17','draft','Image unique','Ma petite victoire du mois'],
+    ['2027-01-19','draft','Carrousel','La parole aux abonnées #1'],
+    ['2027-01-21','draft','Image unique','Phrase choc : il ne m’a jamais frappée'],
+    ['2027-01-24','draft','Réel','3 choses qui m’ont aidée à respirer'],
+    ['2027-01-26','draft','Carrousel','Pourquoi elle reste'],
+    ['2027-01-28','draft','Réel','Ce que j’aurais aimé entendre'],
+    ['2027-01-31','draft','Image unique','Merci d’être là']
+  ];
+  let igCalMonth = null;  // {y, m} du mois affiché
+  function renderIgMonthCal(){
+    const el = document.getElementById('igMonthCal');
+    if(!el) return;
+    const now = new Date();
+    if(!igCalMonth) igCalMonth = {y: now.getFullYear(), m: now.getMonth()};
+    const {y, m} = igCalMonth;
+    const pad = n=> String(n).padStart(2,'0');
+    const key = (yy, mm, dd)=> `${yy}-${pad(mm+1)}-${pad(dd)}`;
+    // Posts par jour : ceux de l'appli (statut propre), puis les lignes du planning pas encore dans l'appli.
+    const byDay = {};
+    const add = (k, item)=>{ (byDay[k] = byDay[k] || []).push(item); };
+    igPosts.forEach(p=>{
+      if(!p.pubDate) return;
+      const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
+      add(p.pubDate, {status: p.status || 'draft', title: label, id: p.id});
+    });
+    const appCount = {};
+    igPosts.forEach(p=>{ if(p.pubDate) appCount[p.pubDate] = (appCount[p.pubDate]||0) + 1; });
+    const seen = {};
+    IG_CAL_PLAN.forEach(([d, st, fmt, title])=>{
+      seen[d] = (seen[d]||0) + 1;
+      if(seen[d] <= (appCount[d]||0)) return;
+      add(d, {status: st, title: `${title} (${fmt})`});
+    });
+    const first = new Date(y, m, 1);
+    const offset = (first.getDay() + 6) % 7;            // lundi = 0
+    const nbDays = new Date(y, m+1, 0).getDate();
+    const monthName = first.toLocaleDateString('fr-FR', {month:'long', year:'numeric'});
+    const igStatusLabelsCal = {published:'Publié', scheduled:'Programmé', draft:'À créer'};
+    const todayKey = key(now.getFullYear(), now.getMonth(), now.getDate());
+    let html = `<div class="ig-cal-head"><button type="button" class="ig-cal-nav" data-cal-nav="-1" title="Mois précédent">‹</button><span class="ig-cal-title">${monthName}</span><button type="button" class="ig-cal-nav" data-cal-nav="1" title="Mois suivant">›</button></div><div class="ig-cal-grid">`;
+    ['L','M','M','J','V','S','D'].forEach(d=> html += `<div class="ig-cal-dow">${d}</div>`);
+    for(let i = 0; i < offset; i++) html += `<div></div>`;
+    const counts = {published:0, scheduled:0, draft:0};
+    for(let d = 1; d <= nbDays; d++){
+      const k = key(y, m, d);
+      const items = byDay[k] || [];
+      items.forEach(it=> counts[it.status] = (counts[it.status]||0) + 1);
+      const dots = items.map(it=>`<button type="button" class="ig-cal-dot ${it.status}${it.id ? ' is-app' : ''}" ${it.id ? `data-cal-post="${it.id}"` : ''} title="${escapeHtml(it.title)} — ${igStatusLabelsCal[it.status]}"></button>`).join('');
+      html += `<div class="ig-cal-day${k === todayKey ? ' today' : ''}"><span>${d}</span><div class="ig-cal-dots">${dots}</div></div>`;
+    }
+    html += `</div><div class="ig-cal-count">${counts.published} publié${counts.published>1?'s':''} · ${counts.scheduled} programmé${counts.scheduled>1?'s':''} · ${counts.draft} à créer</div>`;
+    html += `<div class="ig-cal-legend"><span><i style="background:var(--menthe)"></i>Publié</span><span><i style="background:var(--rose)"></i>Programmé</span><span><i style="background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft)"></i>À créer</span></div>`;
+    el.innerHTML = html;
+    el.querySelectorAll('[data-cal-nav]').forEach(b=> b.addEventListener('click', ()=>{
+      const d = new Date(igCalMonth.y, igCalMonth.m + Number(b.dataset.calNav), 1);
+      igCalMonth = {y: d.getFullYear(), m: d.getMonth()};
+      renderIgMonthCal();
+    }));
+    el.querySelectorAll('[data-cal-post]').forEach(b=> b.addEventListener('click', ()=> selectIgPost(b.dataset.calPost)));
+  }
   function igSyncPlanning(){
     let changed = false;
     igPosts.forEach(p=>{
@@ -7231,6 +7344,7 @@
   }
   function renderIgPostPills(){
     igSyncPlanning();
+    renderIgMonthCal();
     if(igPosts.length === 0){
       igPostPillsEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant.</div>`;
       return;
