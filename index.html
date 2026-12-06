@@ -1330,7 +1330,7 @@
   .ig-grid-placeholder .ig-sd-wk, .ig-grid-placeholder .ig-sd-date{font-size:0.8rem !important;}
   .ig-grid-placeholder{gap:5px;}
   .ig-grid-placeholder .ig-ph-title{position:absolute; left:6px; right:6px; top:calc(50% + 2.9em); margin:0;}
-  .ig-ph-pill{font-style:italic; color:var(--ink-soft); background:#fff; border:1px dashed var(--line); text-align:left; cursor:default; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ig-ph-pill{cursor:default; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7552,10 +7552,10 @@
       const dateTxt = ph.date.split('-').reverse().slice(0,2).join('/');
       return `
         <div class="scene-pill-row ig-ph-row${hidden ? ' ig-week-hidden' : ''}${blk || ''}">
-          <span class="scene-drag-handle" style="visibility:hidden">⠿</span>
-          <span class="scene-pill ig-ph-pill" title="Prévu au planning, pas encore créé">${escapeHtml(ph.title)}</span>
+          <span class="scene-drag-handle" style="cursor:default">⠿</span>
+          <button type="button" class="scene-pill ig-ph-pill" title="Prévu au planning, pas encore créé">${escapeHtml(ph.title)}</button>
           <span class="ig-pub-date">${dateTxt}</span>
-          <span class="ig-status-badge ig-status-draft">À créer</span>
+          <button type="button" class="ig-status-badge ig-status-draft" style="cursor:default">À créer</button>
           <div class="ig-pill-actions" style="visibility:hidden"><button type="button" class="scene-pill-rename">✎</button><button type="button" class="scene-pill-del">✕</button></div>
         </div>`;
     };
