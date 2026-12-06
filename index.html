@@ -7349,20 +7349,20 @@
     const todayKey = key(now.getFullYear(), now.getMonth(), now.getDate());
     let html = `<div class="ig-cal-head"><button type="button" class="ig-cal-nav" data-cal-nav="-1" title="Mois précédent">‹</button><span class="ig-cal-title">${monthName}</span><button type="button" class="ig-cal-nav" data-cal-nav="1" title="Mois suivant">›</button></div><div class="ig-cal-grid">`;
     ['L','M','M','J','V','S','D'].forEach(d=> html += `<div class="ig-cal-dow">${d}</div>`);
-    for(let i = 0; i < offset; i++) html += `<div></div>`;
-    const counts = {published:0, scheduled:0, draft:0};
-    for(let d = 1; d <= nbDays; d++){
-      const k = key(y, m, d);
+    // Jours du mois, complétés par ceux des mois voisins (en pâle) pour que chaque semaine soit entière
+    // et que le cadre de la semaine en cours aille toujours du lundi au dimanche.
+    const totalCells = Math.ceil((offset + nbDays) / 7) * 7;
+    for(let i = 0; i < totalCells; i++){
+      const dayDate = new Date(y, m, 1 - offset + i);
+      const inMonth = dayDate.getMonth() === m;
+      const k = key(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate());
       const items = byDay[k] || [];
-      items.forEach(it=> counts[it.status] = (counts[it.status]||0) + 1);
       const dots = items.map(it=>`<button type="button" class="ig-cal-dot ${it.status}${it.id ? ' is-app' : ''}" ${it.id ? `data-cal-post="${it.id}"` : ''} title="${escapeHtml(it.title)} — ${igStatusLabelsCal[it.status]}"></button>`).join('');
-      // Semaine en cours encadrée (lundi → dimanche).
-      const dayDate = new Date(y, m, d);
-      const mondayOfDay = new Date(y, m, d - ((dayDate.getDay() + 6) % 7));
+      const mondayOfDay = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate() - ((dayDate.getDay() + 6) % 7));
       const inCurrentWeek = mondayOfDay.getTime() === igCalThisMonday.getTime();
-      const dowIdx = (offset + d - 1) % 7;
+      const dowIdx = i % 7;
       const cwCls = inCurrentWeek ? ' cw' + (dowIdx === 0 ? ' cw-start' : '') + (dowIdx === 6 ? ' cw-end' : '') : '';
-      html += `<div class="ig-cal-day${k === todayKey ? ' today' : ''}${cwCls}"><span>${d}</span><div class="ig-cal-dots">${dots}</div></div>`;
+      html += `<div class="ig-cal-day${k === todayKey ? ' today' : ''}${inMonth ? '' : ' other'}${cwCls}"><span>${dayDate.getDate()}</span><div class="ig-cal-dots">${dots}</div></div>`;
     }
     html += `</div>`;
     html += `<div class="ig-cal-legend"><span><i style="background:var(--menthe)"></i>Publié</span><span><i style="background:var(--rose)"></i>Programmé</span><span><i style="background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft)"></i>À créer</span></div>`;
