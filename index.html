@@ -7577,8 +7577,13 @@
         + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
         + (isFold ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
         + `</div>`;
-      igHtml += weekPosts.map((p, idx)=> igPillHtml(p, isPast, collapsed, isCurrent ? ' ig-blk' + ((idx === weekPosts.length - 1 && !weekPhs.length) ? ' ig-blk-bottom' : '') : '')).join('');
-      igHtml += weekPhs.map((ph, idx)=> igPhRowHtml(ph, collapsed, isCurrent ? ' ig-blk' + (idx === weekPhs.length - 1 ? ' ig-blk-bottom' : '') : '')).join('');
+      // Posts réels et posts prévus mélangés, par ordre chronologique (tri stable : sans date, ordre conservé).
+      const igItems = weekPosts.map(p=>({p, d: p.pubDate || '9999'})).concat(weekPhs.map(ph=>({ph, d: ph.date})));
+      igItems.sort((x, y)=> x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+      igHtml += igItems.map((it, idx)=>{
+        const blk = isCurrent ? ' ig-blk' + (idx === igItems.length - 1 ? ' ig-blk-bottom' : '') : '';
+        return it.p ? igPillHtml(it.p, isPast, collapsed, blk) : igPhRowHtml(it.ph, collapsed, blk);
+      }).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
     igPostPillsEl.querySelectorAll('.ig-status-badge').forEach(btn=>{
