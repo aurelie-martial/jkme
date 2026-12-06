@@ -1304,8 +1304,11 @@
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(255,255,255,0.5); color:var(--ink);}  /* filtre blanc hachuré */
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
   .ig-grid-placeholder{aspect-ratio:3/4; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px; text-align:center; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink-soft); font-style:italic; font-size:0.62rem; line-height:1.25; overflow:hidden;}
-  .ig-grid-placeholder .ig-sd-date{color:var(--ink); font-style:normal;}
-  .ig-grid-placeholder .ig-sd-wk{font-style:normal; font-size:0.66rem; padding:2px 8px;}
+  /* Semaine et date à la même taille (case blanche comme filtres). */
+  .ig-sd-wk, .ig-sd-date{font-size:1em; line-height:1.3;}
+  .ig-grid-placeholder .ig-sd-date{color:var(--ink); font-style:normal; font-size:0.7rem;}
+  .ig-grid-placeholder .ig-sd-wk{font-style:normal; font-size:0.7rem; padding:2px 8px;}
+  .ig-ph-status{font-style:normal; font-size:0.56rem; font-weight:700; letter-spacing:0.03em; padding:1px 7px; border-radius:999px; background:#FED7AA; color:#9A3412; margin-top:2px;}
   .ig-ph-title{font-size:0.58rem;}
   .ig-sched-date{flex-direction:column; gap:5px;}
   .ig-sd-wk{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* semaine sur fond noir */
@@ -7225,7 +7228,7 @@
   function phHtml(ph){
     const [y, m, d] = ph.date.split('-').map(Number);
     const wk = `S${isoWeekNumber(ph.date) - 1}`;
-    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
+    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span><span class="ig-ph-status">À créer</span></div>`;
   }
   function renderIgGrid(){
     if(igPosts.length === 0){
