@@ -2701,7 +2701,7 @@
       // lignes réordonnables. Sans ce filtre, l'élément qu'on glisse pouvait se faire comparer à ces
       // repères et finir inséré juste à côté d'eux à chaque petit mouvement de souris, donnant
       // l'impression que le titre "suivait" l'élément déplacé plutôt que de rester à sa place fixe.
-      const siblings = Array.from(containerEl.children).filter(r=>r!==dragState.row && r.hasAttribute('data-order-key'));
+      const siblings = Array.from(containerEl.children).filter(r=>r!==dragState.row && (r.hasAttribute('data-order-key') || r.hasAttribute('data-drop-anchor')));
       const pos = isRow ? e.clientX : e.clientY;
       let insertBeforeEl = null;
       for(const r of siblings){
@@ -7190,16 +7190,21 @@
     // (igPosts) n'est pas modifié : c'est seulement un regroupement visuel.
     const igMondayOf = (d)=> new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
     const igFirstMonday = new Date(2026, 10, 16);
-    const igWeekMonday = (ts)=>{
-      if(!ts) return igFirstMonday;
-      const m = igMondayOf(new Date(ts));
+    const igWeekMonday = (post)=>{
+      let m = igFirstMonday;
+      if(post.weekOf){
+        const [wy, wm, wd] = String(post.weekOf).split('-').map(Number);
+        m = igMondayOf(new Date(wy, wm-1, wd));
+      } else if(post.createdAt){
+        m = igMondayOf(new Date(post.createdAt));
+      }
       return m < igFirstMonday ? igFirstMonday : m;
     };
     const igWeekKeyOf = (m)=> `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
     const igWeeks = new Map();
     let igLastMonday = igMondayOf(new Date());
     igPosts.forEach(p=>{
-      const m = igWeekMonday(p.createdAt);
+      const m = igWeekMonday(p);
       const k = igWeekKeyOf(m);
       if(!igWeeks.has(k)) igWeeks.set(k, []);
       igWeeks.get(k).push(p);
@@ -7223,7 +7228,7 @@
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
       const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
       const k = igWeekKeyOf(m);
-      igHtml += `<div class="scene-pills-section-label">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}</div>`;
+      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">Semaine ${isoWeekNumber(k)} · ${igFmtDay(m)} – ${igFmtDay(sun)}</div>`;
       igHtml += (igWeeks.get(k) || []).map(igPillHtml).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
@@ -8068,7 +8073,18 @@
   });
 
   document.getElementById('igBackBtn').addEventListener('click', showIgGridView);
-  enableDragReorder(igPostPillsEl, ()=> igPosts, applyIgPostOrder);
+  enableDragReorder(igPostPillsEl, ()=> igPosts, (newOrder)=>{
+    // Le post déposé prend la semaine du titre qui est juste au-dessus de lui dans la liste.
+    let curWeek = null;
+    Array.from(igPostPillsEl.children).forEach(el=>{
+      if(el.hasAttribute('data-week-key')) curWeek = el.dataset.weekKey;
+      else if(el.dataset.orderKey && curWeek){
+        const post = newOrder.find(x=> String(x.id) === el.dataset.orderKey);
+        if(post) post.weekOf = curWeek;
+      }
+    });
+    applyIgPostOrder(newOrder);
+  });
   document.getElementById('igPostMoveEarlierBtn').addEventListener('click', ()=> moveIgPost(currentIgPostId, -1));
   document.getElementById('igPostMoveLaterBtn').addEventListener('click', ()=> moveIgPost(currentIgPostId, 1));
   document.getElementById('addIgPostBtn').addEventListener('click', ()=>{
