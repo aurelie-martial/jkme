@@ -1256,6 +1256,14 @@
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
   /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
   .ig-sched-badge{flex:0 0 auto; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; background:var(--rose); color:#fff; white-space:nowrap;}
+  /* Titres de semaine : semaines passées repliables (menu déroulant), semaine en cours dans une pastille. */
+  .ig-week-hidden{display:none !important;}
+  .ig-week-head{display:flex; align-items:center; gap:6px;}
+  .ig-week-past{cursor:pointer; user-select:none;}
+  .ig-week-past:hover{color:var(--ink);}
+  .ig-week-chev{font-size:0.7rem; width:10px;}
+  .ig-week-count{margin-left:auto; font-weight:600; background:var(--gris); border-radius:999px; padding:0 7px; color:var(--ink-soft);}
+  .ig-week-pill{display:inline-block; background:var(--lavande); color:#fff; border-radius:999px; padding:3px 11px; letter-spacing:0.03em;}
   .ig-pill-actions{display:flex; align-items:center; gap:3px; flex:0 0 auto;}
 
   /* Le téléphone et le bloc de réflexion (brouillons de bio) côte à côte ; repasse en colonne
@@ -7180,6 +7188,8 @@
     document.addEventListener('pointercancel', end);
   })();
 
+  // Semaines passées repliées par défaut ; celles qu'on déplie restent dépliées (le temps de la session).
+  const igOpenWeeks = new Set();
   function renderIgPostPills(){
     if(igPosts.length === 0){
       igPostPillsEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant.</div>`;
@@ -7216,11 +7226,11 @@
       if(m > igLastMonday) igLastMonday = m;
     });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-    const igPillHtml = (p, scheduled)=>{
+    const igPillHtml = (p, scheduled, hidden)=>{
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
-        <div class="scene-pill-row" data-order-key="${p.id}">
+        <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
           ${scheduled ? '<span class="ig-sched-badge" title="Programmé : prévu pour une semaine à venir">Programmé</span>' : ''}
@@ -7232,12 +7242,31 @@
     };
     let igHtml = '';
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
-      const sun = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6);
       const k = igWeekKeyOf(m);
-      igHtml += `<div class="scene-pills-section-label" data-drop-anchor data-week-key="${k}">S${isoWeekNumber(k)} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}${m.getTime() === igThisMonday.getTime() ? ' · en cours' : ''}</div>`;
-      igHtml += (igWeeks.get(k) || []).map(p=> igPillHtml(p, m > igThisMonday)).join('');
+      const weekPosts = igWeeks.get(k) || [];
+      const isPast = m < igThisMonday;
+      const isCurrent = m.getTime() === igThisMonday.getTime();
+      // Une semaine passée est dépliée si on l'a ouverte, ou si le post affiché s'y trouve.
+      const hasActive = igDetailVisible && weekPosts.some(p=> String(p.id) === String(currentIgPostId));
+      const collapsed = isPast && !igOpenWeeks.has(k) && !hasActive;
+      const title = `S${isoWeekNumber(k)} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
+      const cls = 'scene-pills-section-label ig-week-head' + (isPast ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current' : '');
+      igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isPast ? ' data-week-toggle' : ''}>`
+        + (isPast ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
+        + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
+        + (isPast ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
+        + `</div>`;
+      igHtml += weekPosts.map(p=> igPillHtml(p, m > igThisMonday, collapsed)).join('');
     }
     igPostPillsEl.innerHTML = igHtml;
+    igPostPillsEl.querySelectorAll('[data-week-toggle]').forEach(h=>{
+      h.addEventListener('click', ()=>{
+        const k = h.dataset.weekKey;
+        const wasOpen = igOpenWeeks.has(k) || !!igPostPillsEl.querySelector(`.ig-week-head[data-week-key="${k}"] .ig-week-chev`)?.textContent.includes('▾');
+        if(wasOpen) igOpenWeeks.delete(k); else igOpenWeeks.add(k);
+        renderIgPostPills();
+      });
+    });
     igPostPillsEl.querySelectorAll('.scene-pill').forEach(btn=>{
       btn.addEventListener('click', ()=> selectIgPost(btn.dataset.idx));
     });
