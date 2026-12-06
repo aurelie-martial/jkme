@@ -1324,6 +1324,12 @@
   .ig-sd-wk.st-published{background:var(--st-published); color:var(--st-published-ink);}
   .ig-grid-placeholder{align-items:center;}
   .ig-grid-placeholder .ig-sd-wk, .ig-grid-placeholder .ig-sd-date, .ig-grid-placeholder .ig-ph-status{width:5.4em; text-align:center; box-sizing:border-box; padding-left:0; padding-right:0;}
+  /* Semaine et date : même boîte (taille, police, hauteur) ; bloc centré au même endroit dans toutes les cases. */
+  .ig-sd-wk, .ig-sd-date{font-size:1em !important; line-height:1.2; height:1.9em; display:flex; align-items:center; justify-content:center; padding:0 !important; margin:0;}
+  .ig-grid-placeholder{position:relative; justify-content:center; padding:6px;}
+  .ig-grid-placeholder .ig-sd-wk, .ig-grid-placeholder .ig-sd-date{font-size:0.8rem !important;}
+  .ig-grid-placeholder{gap:5px;}
+  .ig-grid-placeholder .ig-ph-title{position:absolute; left:6px; right:6px; top:calc(50% + 2.9em); margin:0;}
   .ig-pub-date{flex:0 0 36px; width:36px; text-align:center; font-size:0.66rem; font-weight:600; color:var(--ink-soft);}
   /* Liste des posts : colonnes alignées (poignée · nom · date · statut · actions), tous les noms à la
      même largeur et à la même taille ; la simulation Instagram passe à droite de la page. */
@@ -7240,7 +7246,7 @@
   function phHtml(ph){
     const [y, m, d] = ph.date.split('-').map(Number);
     const wk = `S${isoWeekNumber(ph.date) - 1}`;
-    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span><span class="ig-ph-status">À créer</span></div>`;
+    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
   }
   function renderIgGrid(){
     if(igPosts.length === 0){
