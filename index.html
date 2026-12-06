@@ -1256,6 +1256,7 @@
   .ig-delete-post-btn:hover{background:var(--rose); color:#fff; border-color:var(--rose);}
   /* Pastille "Programmé" : post placé dans une semaine à venir, pas encore en ligne. */
   .ig-status-badge{flex:0 0 auto; font-family:inherit; font-size:0.6rem; font-weight:700; letter-spacing:0.03em; padding:2px 7px; border-radius:999px; border:1px solid transparent; cursor:pointer; white-space:nowrap;}
+  .ig-pub-date{flex:0 0 auto; font-size:0.62rem; font-weight:600; color:var(--ink-soft);}
   .ig-status-published{background:var(--menthe); color:#fff;}
   .ig-status-scheduled{background:var(--rose); color:#fff;}
   .ig-status-draft{background:none; color:var(--ink-soft); border-color:var(--line);}
@@ -7193,7 +7194,37 @@
 
   // Semaines passées repliées par défaut ; celles qu'on déplie restent dépliées (le temps de la session).
   const igOpenWeeks = new Set();
+  // Dates et statuts repris du planning éditorial (6 décembre 2026), appliqués une seule fois à chaque
+  // post reconnu par son nom ; ensuite tout reste modifiable à la main (pastille de statut, glisser).
+  const IG_PLANNING = [
+    {key:'ce compte',   date:'2026-11-25', status:'published'},
+    {key:'video', exact:true, date:'2026-11-25', status:'published'},
+    {key:'chiffre',     date:'2026-11-27', status:'published'},
+    {key:'confiance',   date:'2026-12-01', status:'published'},
+    {key:'isolement',   date:'2026-12-03', status:'published'},
+    {key:'kiff',        date:'2026-12-06', status:'scheduled'},
+    {key:'amie',        date:'2026-12-08', status:'scheduled'},
+    {key:'psychosomatique', date:'2026-12-10', status:'scheduled'},
+    {key:'violentom',   date:'2026-12-12', status:'scheduled'},
+    {key:'livres',      date:'2026-12-15', status:'scheduled'},
+    {key:'kit douceur', date:'2026-12-20', status:'draft'}
+  ];
+  function igSyncPlanning(){
+    let changed = false;
+    igPosts.forEach(p=>{
+      if(p.planningSynced) return;
+      const label = ((p.menuName || '').trim() || (p.caption || '').trim()).toLowerCase();
+      const hit = IG_PLANNING.find(e=> e.exact ? label === e.key : label.includes(e.key));
+      if(!hit) return;
+      p.pubDate = hit.date;
+      p.status = hit.status;
+      p.planningSynced = true;
+      changed = true;
+    });
+    if(changed) saveIgPosts();
+  }
   function renderIgPostPills(){
+    igSyncPlanning();
     if(igPosts.length === 0){
       igPostPillsEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant.</div>`;
       return;
@@ -7210,6 +7241,9 @@
       if(post.weekOf){
         const [wy, wm, wd] = String(post.weekOf).split('-').map(Number);
         m = igMondayOf(new Date(wy, wm-1, wd));
+      } else if(post.pubDate){
+        const [py, pm, pd] = String(post.pubDate).split('-').map(Number);
+        m = igMondayOf(new Date(py, pm-1, pd));
       } else if(post.createdAt){
         m = igMondayOf(new Date(post.createdAt));
       }
@@ -7234,12 +7268,14 @@
       // Statut : choisi à la main (clic sur la pastille) ; sinon "Publié" pour les semaines passées
       // et "Brouillon" pour la semaine en cours et les suivantes.
       const status = p.status || (weekIsPast ? 'published' : 'draft');
+      const dateTxt = p.pubDate ? p.pubDate.split('-').reverse().slice(0,2).join('/') : '';
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
       return `
         <div class="scene-pill-row${hidden ? ' ig-week-hidden' : ''}" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
+          ${dateTxt ? `<span class="ig-pub-date" title="Date de publication prévue au planning">${dateTxt}</span>` : ''}
           <button type="button" class="ig-status-badge ig-status-${status}" data-status-key="${p.id}" title="Changer le statut (Brouillon → Programmé → Publié)">${igStatusLabels[status]}</button>
           <div class="ig-pill-actions">
             <button type="button" class="scene-pill-rename" data-rename-key="${p.id}" title="Renommer ce post dans le menu">✎</button>
