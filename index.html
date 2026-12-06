@@ -7183,10 +7183,27 @@
       igPostPillsEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant.</div>`;
       return;
     }
+    // Séparation par semaine (lundi → dimanche) d'après la date du post, affichée comme dans le
+    // fil. Simple repère visuel : l'ordre de la grille ne change pas (les en-têtes n'ont pas de
+    // data-order-key, enableDragReorder les ignore).
+    const igWeekInfo = (ts)=>{
+      if(!ts) return {key:'none', label:'Sans date'};
+      const d = new Date(ts);
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7));
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const k = `${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
+      const wk = isoWeekNumber(k);
+      const f = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
+      return {key:k, label:`Semaine ${wk} · ${f(mon)} – ${f(sun)}`};
+    };
+    let igLastWeekKey = null;
     igPostPillsEl.innerHTML = igPosts.map(p=>{
       const label = (p.menuName || '').trim() || (p.caption || '').trim().slice(0, 40) || '(sans légende)';
       const active = igDetailVisible && String(p.id) === String(currentIgPostId);
-      return `
+      const wi = igWeekInfo(p.createdAt);
+      const header = wi.key !== igLastWeekKey ? `<div class="scene-pills-section-label">${wi.label}</div>` : '';
+      igLastWeekKey = wi.key;
+      return header + `
         <div class="scene-pill-row" data-order-key="${p.id}">
           <span class="scene-drag-handle" title="Glisser pour changer l'ordre">⠿</span>
           <button type="button" class="scene-pill ${active?'active':''}" data-idx="${p.id}">${escapeHtml(label)}</button>
