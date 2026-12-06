@@ -7185,7 +7185,7 @@
             const dayObj = new Date(d[0], d[1]-1, d[2]);
             // Même numérotation que la liste des semaines (S47 = semaine du 23/11) ; jour = 1re lettre.
             const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
-            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1).toUpperCase();
+            const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1);
             const dateTxt = `${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); tag.className = 'ig-sched-date'; el.appendChild(tag); }
             tag.innerHTML = (isFeed ? '<span class="ig-sd-state">Programmé</span>' : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
