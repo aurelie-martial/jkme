@@ -1259,7 +1259,7 @@
   /* Agenda mensuel au-dessus de la liste des semaines : une pastille par post (vert = publié,
      rose = programmé, gris = à créer / brouillon) pour voir le rythme d'un coup d'œil. */
   .ig-month-cal{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 10px 8px;}
-  .ig-cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .ig-cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
   .ig-cal-title{font-weight:700; font-size:0.82rem; color:var(--ink); text-transform:capitalize;}
   .ig-cal-nav{border:none; background:none; cursor:pointer; color:var(--ink-soft); font-size:0.95rem; padding:2px 8px; border-radius:6px;}
   .ig-cal-nav:hover{background:var(--gris); color:var(--ink);}
@@ -7385,7 +7385,6 @@
       html += `<div class="ig-cal-day${k === todayKey ? ' today' : ''}${inMonth ? '' : ' other'}${cwCls}"><span>${dayDate.getDate()}</span><div class="ig-cal-dots">${dots}</div></div>`;
     }
     html += `</div>`;
-    html += `<div class="ig-cal-legend"><span><i style="background:var(--menthe)"></i>Publié</span><span><i style="background:var(--rose)"></i>Programmé</span><span><i style="background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink-soft)"></i>À créer</span></div>`;
     el.innerHTML = html;
     el.querySelectorAll('[data-cal-nav]').forEach(b=> b.addEventListener('click', ()=>{
       const d = new Date(igCalMonth.y, igCalMonth.m + Number(b.dataset.calNav), 1);
@@ -7477,13 +7476,14 @@
       const isCurrent = m.getTime() === igThisMonday.getTime();
       // Une semaine passée est dépliée si on l'a ouverte, ou si le post affiché s'y trouve.
       const hasActive = igDetailVisible && weekPosts.some(p=> String(p.id) === String(currentIgPostId));
-      const collapsed = isPast && !igOpenWeeks.has(k) && !hasActive;
+      const isFold = !isCurrent;   // toutes les semaines sont repliables, sauf la semaine en cours
+      const collapsed = isFold && !igOpenWeeks.has(k) && !hasActive;
       const title = `S${isoWeekNumber(k) - 1} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
-      const cls = 'scene-pills-section-label ig-week-head' + (isPast ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length === 0 ? ' ig-blk-bottom' : '') : '');
-      igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isPast ? ' data-week-toggle' : ''}>`
-        + (isPast ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
+      const cls = 'scene-pills-section-label ig-week-head' + (isFold ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length === 0 ? ' ig-blk-bottom' : '') : '');
+      igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isFold ? ' data-week-toggle' : ''}>`
+        + (isFold ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
         + (isCurrent ? `<span class="ig-week-pill">${title} · en cours</span>` : title)
-        + (isPast ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
+        + (isFold ? `<span class="ig-week-count">${weekPosts.length}</span>` : '')
         + `</div>`;
       igHtml += weekPosts.map((p, idx)=> igPillHtml(p, isPast, collapsed, isCurrent ? ' ig-blk' + (idx === weekPosts.length - 1 ? ' ig-blk-bottom' : '') : '')).join('');
     }
