@@ -7204,10 +7204,10 @@
     };
     const igWeekKeyOf = (m)=> `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}`;
     const igWeeks = new Map();
-    // Semaines à venir (pour préparer les posts pas encore en ligne) : 8 semaines après la semaine
+    // Semaines à venir (pour préparer les posts pas encore en ligne) : 3 semaines après la semaine
     // en cours, plus loin si un post y a déjà été placé.
     const igThisMonday = igMondayOf(new Date());
-    let igLastMonday = new Date(igThisMonday.getFullYear(), igThisMonday.getMonth(), igThisMonday.getDate() + 8*7);
+    let igLastMonday = new Date(igThisMonday.getFullYear(), igThisMonday.getMonth(), igThisMonday.getDate() + 3*7);
     igPosts.forEach(p=>{
       const m = igWeekMonday(p);
       const k = igWeekKeyOf(m);
