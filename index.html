@@ -1300,6 +1300,12 @@
   .ig-blk-bottom{padding-bottom:6px !important;}
   .ig-blk-bottom::after{bottom:0; border-bottom:2px solid var(--lavande); border-radius:0 0 10px 10px;}
   .ig-blk-top.ig-blk-bottom::after{border-radius:10px;}
+  /* Brouillon : filtre hachuré (au lieu du noir uni) avec la date prévisionnelle. */
+  .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(0,0,0,0.45) 0 6px, rgba(0,0,0,0.12) 6px 12px);}
+  /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
+  .ig-grid-placeholder{aspect-ratio:3/4; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px; text-align:center; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink-soft); font-style:italic; font-size:0.62rem; line-height:1.25; overflow:hidden;}
+  .ig-ph-date{font-weight:600;}
+  .ig-ph-title{font-size:0.58rem;}
   .ig-sched-date{flex-direction:column; gap:5px;}
   .ig-sd-wk{font-weight:400; font-size:0.9em;}                      /* numéro de semaine : graisse normale */
   .ig-sd-date{background:#000; color:#fff; font-weight:700; padding:3px 10px; border-radius:6px;}  /* date sur fond noir */
@@ -7172,11 +7178,13 @@
   }
   function igApplySchedClasses(){
     igPosts.forEach(p=>{
-      const on = p.status === 'scheduled';
+      const on = p.status === 'scheduled' || p.status === 'draft';   // filtre + date pour programmé ET brouillon
+      const isDraft = p.status === 'draft';
       const d = p.pubDate ? p.pubDate.split('-').map(Number) : null;
       document.querySelectorAll(`.ig-grid-cell[data-post-id="${p.id}"], .ig-feed-post[data-post-id="${p.id}"]`)
         .forEach(el=>{
           el.classList.toggle('ig-scheduled', on);
+          el.classList.toggle('ig-draft', isDraft);
           el.classList.toggle('ig-this-week', igIsThisWeek(p));
           // Date de publication prévue, affichée au-dessus du post programmé.
           const isFeed = el.classList.contains('ig-feed-post');
@@ -7187,25 +7195,59 @@
             const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
             const dow = dayObj.toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1);
             const dateTxt = `${dow} ${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
-            if(!tag){ tag = document.createElement('div'); tag.className = 'ig-sched-date'; el.appendChild(tag); }
-            tag.innerHTML = (isFeed ? '<span class="ig-sd-state">Programmé</span>' : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
+            if(!tag){ tag = document.createElement('div'); el.appendChild(tag); }
+            tag.className = 'ig-sched-date' + (isDraft ? ' is-draft' : '');
+            tag.innerHTML = (isFeed ? `<span class="ig-sd-state">${isDraft ? 'Brouillon' : 'Programmé'}</span>` : '') + `<span class="ig-sd-wk">${wk}</span><span class="ig-sd-date">${dateTxt}</span>`;
           } else if(tag){
             tag.remove();
           }
         });
     });
   }
+  // Posts prévus au planning mais pas encore dans l'appli, pour les semaines où un brouillon est déjà préparé :
+  // cases blanches avec la date prévisionnelle et le titre en petit italique (ni cliquables, ni déplaçables).
+  function igGridPlaceholders(){
+    try{
+      const monKey = (iso)=>{ const [y,m,d] = iso.split('-').map(Number); const dt = new Date(y, m-1, d - ((new Date(y, m-1, d).getDay() + 6) % 7)); return dt.getTime(); };
+      const draftWeeks = new Set(igPosts.filter(p=> p.status === 'draft' && p.pubDate).map(p=> monKey(p.pubDate)));
+      if(!draftWeeks.size) return [];
+      const appCount = {};
+      igPosts.forEach(p=>{ if(p.pubDate) appCount[p.pubDate] = (appCount[p.pubDate]||0) + 1; });
+      const seen = {}, out = [];
+      IG_CAL_PLAN.forEach(([d, st, fmt, title])=>{
+        seen[d] = (seen[d]||0) + 1;
+        if(seen[d] <= (appCount[d]||0)) return;
+        if(draftWeeks.has(monKey(d))) out.push({date:d, title, fmt});
+      });
+      return out;
+    }catch(e){ return []; }
+  }
+  function phHtml(ph){
+    const [y, m, d] = ph.date.split('-').map(Number);
+    const dow = new Date(y, m-1, d).toLocaleDateString('fr-FR', {weekday:'long'}).slice(0, 1);
+    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-ph-date">${dow} ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
+  }
   function renderIgGrid(){
     if(igPosts.length === 0){
       igGridEl.innerHTML = `<div class="empty-msg">Aucun post pour l'instant. Clique sur « + Ajouter un post » pour simuler ta première publication.</div>`;
       return;
     }
-    igGridEl.innerHTML = igPosts.map(p => `
+    const cellHtml = (p)=> `
       <div class="ig-grid-cell" data-post-id="${p.id}">
         ${p.image ? `<img src="${p.image}" alt="">` : '+'}
         ${igGridBadge(p)}
       </div>
-    `).join('');
+    `;
+    const phs = igGridPlaceholders();
+    const parts = [];
+    const pending = phs.slice().sort((a, b)=> b.date.localeCompare(a.date));   // plus récents d'abord
+    igPosts.forEach(p=>{
+      // Un post prévu est placé avant le premier post plus ancien que lui (grille : récents en haut).
+      while(pending.length && p.pubDate && p.pubDate < pending[0].date) parts.push(phHtml(pending.shift()));
+      parts.push(cellHtml(p));
+    });
+    pending.forEach(ph=> parts.push(phHtml(ph)));
+    igGridEl.innerHTML = parts.join('');
     igGridEl.querySelectorAll('.ig-grid-cell').forEach(cell=>{
       cell.addEventListener('click', ()=>{
         if(igGridJustDragged){ igGridJustDragged = false; return; }
@@ -7405,7 +7447,7 @@
       p.planningSynced = IG_PLANNING_VERSION;
       changed = true;
     });
-    if(changed){ saveIgPosts(); igApplySchedClasses(); }
+    if(changed){ saveIgPosts(); renderIgGrid(); igApplySchedClasses(); }
   }
   function renderIgPostPills(){
     igSyncPlanning();
@@ -7496,6 +7538,7 @@
         const cur = ['published','scheduled','draft'].find(v=> btn.classList.contains('ig-status-'+v)) || 'draft';
         post.status = {draft:'scheduled', scheduled:'published', published:'draft'}[cur];
         saveIgPosts();
+        renderIgGrid();
         igApplySchedClasses();
         renderIgPostPills();
       });
