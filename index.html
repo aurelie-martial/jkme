@@ -1302,8 +1302,20 @@
   .ig-blk-bottom::after{bottom:0; border-bottom:2px solid var(--lavande); border-radius:0 0 10px 10px;}
   .ig-blk-top.ig-blk-bottom::after{border-radius:10px;}
   /* Vue « comme sur Instagram » : sans dates, filtres, hachures, cadres ni cases prévues. */
-  body.ig-clean .ig-sched-date, body.ig-clean .ig-grid-placeholder{display:none !important;}
+  body.ig-clean .ig-sched-date{display:none !important;}
+  body.ig-clean .ig-grid-placeholder > *{visibility:hidden;}
+  body.ig-clean .ig-grid-placeholder{box-shadow:none;}
   body.ig-clean .ig-grid-cell.ig-this-week::after, body.ig-clean .ig-feed-post.ig-this-week::after{display:none;}
+  /* Cases vides : couleur au choix (blanc, orange, noir) pour simuler la grille. */
+  #igGrid .ig-grid-placeholder[data-color="orange"]{background:linear-gradient(160deg,#FBF1DF 0%,#F9DDBB 55%,#F2B880 100%);}
+  #igGrid .ig-grid-placeholder[data-color="noir"]{background:#21201C;}
+  .ig-grid-placeholder[data-color="noir"] .ig-sd-date, .ig-grid-placeholder[data-color="noir"] .ig-ph-title{color:#fff !important;}
+  .ig-ph-swatches{position:absolute; left:0; right:0; bottom:6px; display:flex; justify-content:center; gap:6px;}
+  .ig-ph-swatch{width:18px; height:18px; padding:0; border-radius:50%; border:1px solid #9ca3af; cursor:pointer;}
+  .ig-ph-swatch[data-set="blanc"]{background:#fff;}
+  .ig-ph-swatch[data-set="orange"]{background:#F2B880;}
+  .ig-ph-swatch[data-set="noir"]{background:#21201C;}
+  .ig-grid-placeholder[data-color="blanc"] [data-set="blanc"], .ig-grid-placeholder[data-color="orange"] [data-set="orange"], .ig-grid-placeholder[data-color="noir"] [data-set="noir"]{outline:2px solid var(--lavande); outline-offset:1px;}
   /* Brouillon : filtre hachuré (au lieu du noir uni) avec la date prévisionnelle. */
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(255,255,255,0.5); color:var(--ink);}  /* filtre blanc hachuré */
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
@@ -7277,10 +7289,23 @@
       return out;
     }catch(e){ return []; }
   }
+  // Couleur choisie pour chaque case vide (mémorisée sur cet appareil).
+  const IG_PH_DEFAULTS = {'2026-12-17':'noir'};
+  function igPhColors(){ try{ return JSON.parse(localStorage.getItem('igPhColors') || '{}') || {}; }catch(e){ return {}; } }
+  igGridEl.addEventListener('click', (e)=>{
+    const sw = e.target.closest('.ig-ph-swatch');
+    if(!sw) return;
+    const cell = sw.closest('.ig-grid-placeholder');
+    cell.dataset.color = sw.dataset.set;
+    const all = igPhColors(); all[cell.dataset.ph] = sw.dataset.set;
+    try{ localStorage.setItem('igPhColors', JSON.stringify(all)); }catch(err){}
+  });
   function phHtml(ph){
+    const color = igPhColors()[ph.date] || IG_PH_DEFAULTS[ph.date] || 'blanc';
+    const swatches = ['blanc','orange','noir'].map(c=> `<button type="button" class="ig-ph-swatch" data-set="${c}" title="Case ${c}" aria-label="Case ${c}"></button>`).join('');
     const [y, m, d] = ph.date.split('-').map(Number);
     const wk = `S${isoWeekNumber(ph.date) - 1}`;
-    return `<div class="ig-grid-placeholder" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
+    return `<div class="ig-grid-placeholder" data-ph="${ph.date}" data-color="${color}" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span><span class="ig-ph-swatches">${swatches}</span></div>`;
   }
   function renderIgGrid(){
     if(igPosts.length === 0){
