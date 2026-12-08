@@ -7149,7 +7149,9 @@
     igWebsiteInput.value = igProfile.website || '';
     igStatFollowersInput.value = igProfile.followers || 0;
     igStatFollowingInput.value = igProfile.following || 0;
-    igStatPostsEl.textContent = igPosts.length;
+    // Comme sur le vrai compte : seuls les posts publiés sont comptés.
+    const igToday = new Date().toLocaleDateString('fr-CA');
+    igStatPostsEl.textContent = igPosts.filter(p=> p.status === 'published' || (!p.status && (!p.pubDate || p.pubDate < igToday))).length;
     const existing = igAvatarBox.querySelector('img');
     if(igProfile.avatar){
       if(existing) existing.src = igProfile.avatar;
