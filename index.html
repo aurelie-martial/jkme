@@ -2008,6 +2008,17 @@
   #partiModeBlock .btn-secondary:hover, #customSubTabBlock .btn-secondary:hover{color:var(--ink); border-color:var(--ink-soft); background:var(--panel);}
   #partiModeBlock .subtab-title{font-size:1.35rem;}
 
+  .ig-username-input[hidden]{display:none;}
+  .ig-profile-actions{display:flex; gap:6px; margin:10px 0 12px;}
+  .ig-profile-actions span{flex:1; text-align:center; padding:7px 0; border-radius:8px; background:#efefef; color:#262626; font-size:0.78rem; font-weight:600;}
+  .ig-highlight-new{display:inline-flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:10px; font-size:0.7rem; color:#262626;}
+  .ig-highlight-new span{width:54px; height:54px; border-radius:50%; border:1px solid #dbdbdb; display:flex; align-items:center; justify-content:center; font-size:1.6rem; color:#8e8e8e;}
+  .ig-phone.dark{background:#0c1014; color:#f5f5f5;}
+  .ig-phone.dark .ig-phone-topbar, .ig-phone.dark .ig-feed-topbar, .ig-phone.dark #igGridView, .ig-phone.dark #igDetailView, .ig-phone.dark .ig-feed, .ig-phone.dark .ig-grid-tabs{background:#0c1014; color:#f5f5f5; border-color:#262a30;}
+  .ig-phone.dark #igDetailView *:not(img):not(video):not(svg):not(path){color:#f5f5f5;}
+  .ig-phone.dark .ig-stat, .ig-phone.dark .ig-stat input, .ig-phone.dark .ig-displayname-input, .ig-phone.dark .ig-bio-input, .ig-phone.dark .ig-grid-tab, .ig-phone.dark .ig-highlight-new{color:#f5f5f5; background:transparent;}
+  .ig-phone.dark .ig-profile-actions span{background:#25292e; color:#f5f5f5;}
+  .ig-phone.dark .ig-highlight-new span{border-color:#363b42;}
 </style>
 </head>
 <body>
@@ -2086,6 +2097,7 @@
           <div class="scene-sidebar-actions">
             <button type="button" class="btn-add-subtab" id="addIgPostBtn">+ Ajouter un post</button>
             <button type="button" class="btn-add-subtab" id="igCleanBtn" aria-pressed="false">Masquer les repères</button>
+            <button type="button" class="btn-add-subtab" id="igDarkBtn" aria-pressed="false">Mode sombre</button>
           </div>
         </div>
 
@@ -2112,14 +2124,15 @@
                 <input type="file" id="igAvatarInput" accept="image/*" style="display:none;">
                 <div class="ig-stats-row">
                   <div class="ig-stat"><b id="igStatPosts">0</b><span>publications</span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>abonnés</span><span class="ig-new-followers" id="igNewFollowers" hidden></span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0"><span>abonnements</span></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>followers</span><span class="ig-new-followers" id="igNewFollowers" hidden></span></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0"><span>suivi(e)s</span></div>
                 </div>
               </div>
               <input type="text" class="ig-displayname-input" id="igDisplayNameInput" placeholder="Nom affiché">
-              <input type="text" class="ig-username-input" id="igUsernameInput" placeholder="pseudo_instagram">
+              <input type="text" class="ig-username-input" hidden id="igUsernameInput" placeholder="pseudo_instagram">
               <textarea class="ig-bio-input" id="igBioInput" maxlength="150" placeholder="Bio (150 caractères max)" rows="1"></textarea>
-              <input type="text" class="ig-website-input" id="igWebsiteInput" placeholder="Ajouter un lien">
+              <div class="ig-profile-actions" aria-hidden="true"><span>Modifier le profil</span><span>Voir l’archive</span></div>
+              <div class="ig-highlight-new" aria-hidden="true"><span>+</span>Nouveau</div>
 
               <div class="ig-grid-tabs">
                 <span class="ig-grid-tab active" title="Publications"><svg class="ig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg></span>
@@ -7093,7 +7106,6 @@
   const igUsernameInput = document.getElementById('igUsernameInput');
   const igDisplayNameInput = document.getElementById('igDisplayNameInput');
   const igBioInput = document.getElementById('igBioInput');
-  const igWebsiteInput = document.getElementById('igWebsiteInput');
   const igStatFollowersInput = document.getElementById('igStatFollowers');
   const igStatFollowingInput = document.getElementById('igStatFollowing');
   const igStatPostsEl = document.getElementById('igStatPosts');
@@ -7155,7 +7167,6 @@
     igDisplayNameInput.value = igProfile.displayName || '';
     igBioInput.value = igProfile.bio || '';
     autoResizeTextarea(igBioInput);
-    igWebsiteInput.value = igProfile.website || '';
     igStatFollowersInput.value = igProfile.followers || 0;
     igStatFollowingInput.value = igProfile.following || 0;
     igShowNewFollowers();
@@ -8479,10 +8490,6 @@
     autoResizeTextarea(igBioInput);
     saveIgProfile();
   });
-  igWebsiteInput.addEventListener('input', ()=>{
-    igProfile.website = igWebsiteInput.value;
-    saveIgProfile();
-  });
   igStatFollowersInput.addEventListener('input', ()=>{
     igProfile.followers = parseInt(igStatFollowersInput.value, 10) || 0;
     saveIgProfile();
@@ -8524,6 +8531,18 @@
     }).reverse().join('');
     document.getElementById('igFollowersRecap').innerHTML = `<table><tr><th>Semaine</th><th>Abonnés</th><th>Écart</th></tr>${rows}</table>`;
   }
+  const igDarkBtn = document.getElementById('igDarkBtn');
+  function igApplyDark(on){
+    document.querySelector('.ig-phone').classList.toggle('dark', on);
+    igDarkBtn.setAttribute('aria-pressed', on);
+    igDarkBtn.textContent = on ? 'Mode clair' : 'Mode sombre';
+  }
+  igApplyDark(localStorage.getItem('igDark') === '1');
+  igDarkBtn.addEventListener('click', ()=>{
+    const on = !document.querySelector('.ig-phone').classList.contains('dark');
+    localStorage.setItem('igDark', on ? '1' : '0');
+    igApplyDark(on);
+  });
   igStatFollowingInput.addEventListener('input', ()=>{
     igProfile.following = parseInt(igStatFollowingInput.value, 10) || 0;
     saveIgProfile();
