@@ -1361,6 +1361,11 @@
   #igPostPills .scene-pill{font-size:0.8rem; font-weight:600; padding:8px 12px; width:auto;}
   #igPostPills .ig-status-badge{flex:0 0 70px; width:70px; padding:3px 0; text-align:center;}
   #sceneSubviewPosts .ig-editor-row{flex-direction:row-reverse;}
+  /* Boutons « repères » et « mode sombre » : à droite du téléphone (au-dessus si l'écran est étroit). */
+  .ig-phone-wrap{position:relative; flex:0 1 400px; width:100%; max-width:400px; min-width:0;}
+  .ig-phone-tools{position:absolute; left:calc(100% + 14px); top:0; display:flex; flex-direction:column; gap:8px;}
+  .ig-phone-tools .btn-add-subtab{white-space:nowrap;}
+  @media (max-width:1300px){ .ig-phone-tools{position:static; flex-direction:row; flex-wrap:wrap; justify-content:center; margin-bottom:10px;} }
   /* Couleurs des statuts reprises du planning éditorial : À créer orange, Programmé bleu, Publié vert. */
   :root{--st-draft:#FFE0B2; --st-draft-ink:#9A3412; --st-scheduled:#90CAF9; --st-scheduled-ink:#0D47A1; --st-published:#A5D6A7; --st-published-ink:#1B5E20;}
   .ig-status-published{background:var(--st-published); color:var(--st-published-ink);}
@@ -2111,13 +2116,16 @@
           <div class="scene-pills" id="igPostPills"></div>
           <div class="scene-sidebar-actions">
             <button type="button" class="btn-add-subtab" id="addIgPostBtn">+ Ajouter un post</button>
-            <button type="button" class="btn-add-subtab" id="igCleanBtn" aria-pressed="false">Masquer les repères</button>
-            <button type="button" class="btn-add-subtab" id="igDarkBtn" aria-pressed="false">Mode sombre</button>
           </div>
         </div>
 
         <div class="scene-editor-area">
         <div class="ig-editor-row">
+          <div class="ig-phone-wrap">
+          <div class="ig-phone-tools">
+            <button type="button" class="btn-add-subtab" id="igCleanBtn" aria-pressed="false">Masquer les repères</button>
+            <button type="button" class="btn-add-subtab" id="igDarkBtn" aria-pressed="false">Mode sombre</button>
+          </div>
           <div class="ig-phone" id="igPhone">
             <div class="ig-phone-topbar">
               <span class="ig-topbar-ico"><svg class="ig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>
@@ -2169,6 +2177,7 @@
             </div>
 
             <div class="ig-phone-home-indicator"></div>
+          </div>
           </div>
 
           <!-- Bloc de réflexion, à droite du téléphone : plusieurs brouillons de profil empilés,
@@ -7303,7 +7312,7 @@
   function igGridPlaceholders(){
     try{
       const monKey = (iso)=>{ const [y,m,d] = iso.split('-').map(Number); const dt = new Date(y, m-1, d - ((new Date(y, m-1, d).getDay() + 6) % 7)); return dt.getTime(); };
-      const draftWeeks = new Set(igPosts.filter(p=> p.status === 'draft' && p.pubDate).map(p=> monKey(p.pubDate)));
+      const draftWeeks = new Set(igPosts.filter(p=> (p.status === 'draft' || p.status === 'scheduled') && p.pubDate).map(p=> monKey(p.pubDate)));
       if(!draftWeeks.size) return [];
       const appCount = {};
       igPosts.forEach(p=>{ if(p.pubDate) appCount[p.pubDate] = (appCount[p.pubDate]||0) + 1; });
