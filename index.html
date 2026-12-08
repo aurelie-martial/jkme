@@ -1318,8 +1318,12 @@
   .ig-ph-swatch[aria-pressed="true"]{outline:2px solid var(--lavande); outline-offset:1px;}
   /* Nouveaux abonnés : pastille « +N » (clic = vu). */
   .ig-stat:has(> #igNewFollowers){position:relative;}
-  .ig-new-followers{position:absolute; top:-9px; right:-4px; min-width:22px; padding:2px 5px; border:2px solid #fff; border-radius:999px; background:#e11d48; color:#fff; font-size:0.62rem; font-weight:700; cursor:pointer; z-index:2;}
+  .ig-new-followers{position:absolute; top:-9px; right:-4px; min-width:22px; padding:2px 5px; border:2px solid #fff; border-radius:999px; background:#e11d48; color:#fff; font-size:0.62rem; font-weight:700; text-align:center; z-index:2;}
   .ig-new-followers[hidden]{display:none;}
+  .ig-followers-recap{margin-top:10px;}
+  .ig-followers-recap summary{cursor:pointer; font-weight:600; font-size:0.85rem;}
+  .ig-followers-recap table{width:100%; border-collapse:collapse; margin-top:6px; font-size:0.8rem;}
+  .ig-followers-recap th, .ig-followers-recap td{text-align:left; padding:4px 6px; border-bottom:1px solid var(--line);}
   /* Brouillon : filtre hachuré (au lieu du noir uni) avec la date prévisionnelle. */
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(255,255,255,0.5); color:var(--ink);}  /* filtre blanc hachuré */
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
@@ -2077,6 +2081,7 @@
       <div class="scenes-layout">
         <div class="scene-sidebar">
           <div class="ig-month-cal" id="igMonthCal"></div>
+          <details class="ig-month-cal ig-followers-recap"><summary>Abonnés par semaine</summary><div id="igFollowersRecap"></div></details>
           <div class="scene-pills" id="igPostPills"></div>
           <div class="scene-sidebar-actions">
             <button type="button" class="btn-add-subtab" id="addIgPostBtn">+ Ajouter un post</button>
@@ -2107,7 +2112,7 @@
                 <input type="file" id="igAvatarInput" accept="image/*" style="display:none;">
                 <div class="ig-stats-row">
                   <div class="ig-stat"><b id="igStatPosts">0</b><span>publications</span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>abonnés</span><button type="button" class="ig-new-followers" id="igNewFollowers" hidden></button></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>abonnés</span><span class="ig-new-followers" id="igNewFollowers" hidden></span></div>
                   <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0"><span>abonnements</span></div>
                 </div>
               </div>
@@ -8482,25 +8487,42 @@
     igProfile.followers = parseInt(igStatFollowersInput.value, 10) || 0;
     saveIgProfile();
   });
-  // La pastille reste affichée tant qu'on n'a pas cliqué dessus.
-  document.getElementById('igNewFollowers').addEventListener('click', ()=>{
-    igProfile.followersSeen = igProfile.followers || 0;
-    saveIgProfile();
-    igShowNewFollowers();
-  });
-  igStatFollowersInput.addEventListener('change', ()=> igShowNewFollowers());
-  function igShowNewFollowers(){
-    const badge = document.getElementById('igNewFollowers');
-    const now = igProfile.followers || 0;
-    // Première fois (ou désabonnements) : le nombre actuel devient la référence.
-    if(now > 0 && (typeof igProfile.followersSeen !== 'number' || now < igProfile.followersSeen)){
-      igProfile.followersSeen = now;
+  igStatFollowersInput.addEventListener('change', ()=>{
+    const n = parseInt(igStatFollowersInput.value, 10) || 0;
+    if(n > 0){
+      igProfile.followersHistory = {...(igProfile.followersHistory || {}), [igDayKey(new Date())]: n};
       saveIgProfile();
     }
-    const diff = typeof igProfile.followersSeen === 'number' ? now - igProfile.followersSeen : 0;
-    badge.hidden = diff <= 0;
-    badge.textContent = diff > 0 ? `+${diff}` : '';
-    badge.title = diff > 0 ? `${diff} nouveaux abonnés (cliquer pour effacer)` : '';
+    igShowNewFollowers();
+  });
+  function igDayKey(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function igShowNewFollowers(){
+    const history = {'2026-12-08': 58, ...(igProfile.followersHistory || {})};
+    const days = Object.keys(history).sort();
+    const last = days.length - 1;
+    const diff = last > 0 ? history[days[last]] - history[days[last-1]] : 0;
+    const badge = document.getElementById('igNewFollowers');
+    badge.hidden = diff === 0;
+    badge.textContent = (diff > 0 ? '+' : '') + diff;
+    badge.title = 'Écart avec le relevé précédent';
+    /* Dernier relevé de chaque semaine ; S47 = semaine du 23/11/2026 */
+    const weeks = new Map();
+    days.forEach(day=>{
+      const monday = new Date(day + 'T12:00:00');
+      monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
+      weeks.set(igDayKey(monday), history[day]);
+    });
+    let previous = null;
+    const rows = [...weeks].map(([monday, count])=>{
+      const num = 47 + Math.round((new Date(monday + 'T12:00:00') - new Date('2026-11-23T12:00:00')) / 604800000);
+      const label = (num > 52 ? num - 52 : num);
+      const delta = previous === null ? '–' : (count - previous > 0 ? '+' : '') + (count - previous);
+      previous = count;
+      return `<tr><td>S${label} - ${monday.slice(8)}/${monday.slice(5,7)}</td><td>${count}</td><td>${delta}</td></tr>`;
+    }).reverse().join('');
+    document.getElementById('igFollowersRecap').innerHTML = `<table><tr><th>Semaine</th><th>Abonnés</th><th>Écart</th></tr>${rows}</table>`;
   }
   igStatFollowingInput.addEventListener('input', ()=>{
     igProfile.following = parseInt(igStatFollowingInput.value, 10) || 0;
