@@ -2032,6 +2032,8 @@
   .ig-profile-actions span.ig-action-add{flex:0 0 38px;}
   .ig-phone.dark .ig-avatar-wrap .ig-avatar-box{box-shadow:0 0 0 2px #0c1014, 0 0 0 4px #e1306c;}
   .ig-phone.dark .ig-head-username{color:#f5f5f5;}
+  .ig-stat .ig-stat-input[readonly]{pointer-events:none; border-color:transparent; background:transparent; -moz-appearance:textfield;}
+  .ig-stat-input[readonly]::-webkit-inner-spin-button{-webkit-appearance:none;}
 </style>
 </head>
 <body>
@@ -2138,8 +2140,8 @@
                 <div class="ig-head-username">retrouver.la.lumiere</div>
                 <div class="ig-stats-row">
                   <div class="ig-stat"><b id="igStatPosts">0</b><span>publications</span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>followers</span><span class="ig-new-followers" id="igNewFollowers" hidden></span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0"><span>suivi(e)s</span></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0" readonly tabindex="-1"><span>followers</span><span class="ig-new-followers" id="igNewFollowers" hidden></span></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0" readonly tabindex="-1"><span>suivi(e)s</span></div>
                 </div>
                 </div>
               </div>
@@ -8545,6 +8547,17 @@
     }).reverse().join('');
     document.getElementById('igFollowersRecap').innerHTML = `<table><tr><th>Semaine</th><th>Abonnés</th><th>Écart</th></tr>${rows}</table>`;
   }
+  /* Chiffres non modifiables à l'écran : seule la synchro quotidienne passe par ici. */
+  window.igSetStats = (followers, following)=>{
+    if(!(Number.isInteger(followers) && followers > 0 && Number.isInteger(following) && following >= 0)) return false;
+    igStatFollowersInput.value = followers;
+    igStatFollowingInput.value = following;
+    [igStatFollowersInput, igStatFollowingInput].forEach(el=>{
+      el.dispatchEvent(new Event('input'));
+      el.dispatchEvent(new Event('change'));
+    });
+    return true;
+  };
   const igDarkBtn = document.getElementById('igDarkBtn');
   function igApplyDark(on){
     document.querySelector('.ig-phone').classList.toggle('dark', on);
