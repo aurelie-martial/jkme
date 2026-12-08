@@ -1301,6 +1301,9 @@
   .ig-blk-bottom{padding-bottom:6px !important;}
   .ig-blk-bottom::after{bottom:0; border-bottom:2px solid var(--lavande); border-radius:0 0 10px 10px;}
   .ig-blk-top.ig-blk-bottom::after{border-radius:10px;}
+  /* Vue « comme sur Instagram » : sans dates, filtres, hachures, cadres ni cases prévues. */
+  body.ig-clean .ig-sched-date, body.ig-clean .ig-grid-placeholder{display:none !important;}
+  body.ig-clean .ig-grid-cell.ig-this-week::after, body.ig-clean .ig-feed-post.ig-this-week::after{display:none;}
   /* Brouillon : filtre hachuré (au lieu du noir uni) avec la date prévisionnelle. */
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(255,255,255,0.5); color:var(--ink);}  /* filtre blanc hachuré */
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
@@ -2061,6 +2064,7 @@
           <div class="scene-pills" id="igPostPills"></div>
           <div class="scene-sidebar-actions">
             <button type="button" class="btn-add-subtab" id="addIgPostBtn">+ Ajouter un post</button>
+            <button type="button" class="btn-add-subtab" id="igCleanBtn" aria-pressed="false">Masquer les repères</button>
           </div>
         </div>
 
@@ -7199,6 +7203,23 @@
     const monOf = (dt)=> new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)).getTime();
     return monOf(new Date(y, m-1, d)) === monOf(new Date());
   }
+  // Bouton « Masquer / Afficher les repères » (choix mémorisé sur cet appareil).
+  (function(){
+    const btn = document.getElementById('igCleanBtn');
+    if(!btn) return;
+    const apply = (on)=>{
+      document.body.classList.toggle('ig-clean', on);
+      btn.textContent = on ? 'Afficher les repères' : 'Masquer les repères';
+      btn.setAttribute('aria-pressed', String(on));
+    };
+    let on = false;
+    try{ on = localStorage.getItem('igClean') === '1'; }catch(e){}
+    apply(on);
+    btn.addEventListener('click', ()=>{
+      on = !on; apply(on);
+      try{ localStorage.setItem('igClean', on ? '1' : '0'); }catch(e){}
+    });
+  })();
   function igApplySchedClasses(){
     igPosts.forEach(p=>{
       const on = p.status === 'scheduled' || p.status === 'draft';   // filtre + date pour programmé ET brouillon
