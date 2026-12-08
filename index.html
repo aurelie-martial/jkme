@@ -1316,6 +1316,10 @@
   .ig-ph-swatch[data-set="orange"]{background:#F2B880;}
   .ig-ph-swatch[data-set="noir"]{background:#21201C;}
   .ig-ph-swatch[aria-pressed="true"]{outline:2px solid var(--lavande); outline-offset:1px;}
+  /* Nouveaux abonnés : pastille « +N » (clic = vu). */
+  .ig-stat:has(> #igNewFollowers){position:relative;}
+  .ig-new-followers{position:absolute; top:-9px; right:-4px; min-width:22px; padding:2px 5px; border:2px solid #fff; border-radius:999px; background:#e11d48; color:#fff; font-size:0.62rem; font-weight:700; cursor:pointer; z-index:2;}
+  .ig-new-followers[hidden]{display:none;}
   /* Brouillon : filtre hachuré (au lieu du noir uni) avec la date prévisionnelle. */
   .ig-sched-date.is-draft{background:repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 4px, rgba(255,255,255,0) 4px 11px), rgba(255,255,255,0.5); color:var(--ink);}  /* filtre blanc hachuré */
   /* Posts prévus pas encore créés : case blanche, date + titre en petit italique. */
@@ -2103,7 +2107,7 @@
                 <input type="file" id="igAvatarInput" accept="image/*" style="display:none;">
                 <div class="ig-stats-row">
                   <div class="ig-stat"><b id="igStatPosts">0</b><span>publications</span></div>
-                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>abonnés</span></div>
+                  <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowers" min="0" value="0"><span>abonnés</span><button type="button" class="ig-new-followers" id="igNewFollowers" hidden></button></div>
                   <div class="ig-stat"><input type="number" class="ig-stat-input" id="igStatFollowing" min="0" value="0"><span>abonnements</span></div>
                 </div>
               </div>
@@ -7149,6 +7153,7 @@
     igWebsiteInput.value = igProfile.website || '';
     igStatFollowersInput.value = igProfile.followers || 0;
     igStatFollowingInput.value = igProfile.following || 0;
+    igShowNewFollowers();
     // Comme sur le vrai compte : seuls les posts publiés sont comptés.
     const igToday = new Date().toLocaleDateString('fr-CA');
     igStatPostsEl.textContent = igPosts.filter(p=> p.status === 'published' || (!p.status && (!p.pubDate || p.pubDate < igToday))).length;
@@ -8477,6 +8482,26 @@
     igProfile.followers = parseInt(igStatFollowersInput.value, 10) || 0;
     saveIgProfile();
   });
+  // La pastille reste affichée tant qu'on n'a pas cliqué dessus.
+  document.getElementById('igNewFollowers').addEventListener('click', ()=>{
+    igProfile.followersSeen = igProfile.followers || 0;
+    saveIgProfile();
+    igShowNewFollowers();
+  });
+  igStatFollowersInput.addEventListener('change', ()=> igShowNewFollowers());
+  function igShowNewFollowers(){
+    const badge = document.getElementById('igNewFollowers');
+    const now = igProfile.followers || 0;
+    // Première fois (ou désabonnements) : le nombre actuel devient la référence.
+    if(now > 0 && (typeof igProfile.followersSeen !== 'number' || now < igProfile.followersSeen)){
+      igProfile.followersSeen = now;
+      saveIgProfile();
+    }
+    const diff = typeof igProfile.followersSeen === 'number' ? now - igProfile.followersSeen : 0;
+    badge.hidden = diff <= 0;
+    badge.textContent = diff > 0 ? `+${diff}` : '';
+    badge.title = diff > 0 ? `${diff} nouveaux abonnés (cliquer pour effacer)` : '';
+  }
   igStatFollowingInput.addEventListener('input', ()=>{
     igProfile.following = parseInt(igStatFollowingInput.value, 10) || 0;
     saveIgProfile();
