@@ -1303,7 +1303,9 @@
   .ig-blk-top.ig-blk-bottom::after{border-radius:10px;}
   /* Vue « comme sur Instagram » : sans dates, filtres, hachures, cadres ni cases prévues. */
   body.ig-clean .ig-sched-date{display:none !important;}
-  body.ig-clean .ig-grid-placeholder > *{visibility:hidden;}
+  body.ig-clean .ig-grid-placeholder > *:not(.ig-ph-title){visibility:hidden;}
+  /* Repères masqués : le titre du post prévu reste affiché, au centre de la case. */
+  body.ig-clean .ig-grid-placeholder .ig-ph-title{top:50%; transform:translateY(-50%);}
   body.ig-clean .ig-grid-placeholder{box-shadow:none;}
   body.ig-clean .ig-grid-cell.ig-this-week::after, body.ig-clean .ig-feed-post.ig-this-week::after{display:none;}
   /* Cases vides : couleur au choix (blanc, orange, noir) pour simuler la grille. */
