@@ -1378,6 +1378,8 @@
   /* Titres de semaine : semaines passées repliables (menu déroulant), semaine en cours dans une pastille. */
   .ig-week-hidden{display:none !important;}
   .ig-week-head{display:flex; align-items:center; gap:6px;}
+  .ig-month-sep{margin:14px 0 4px; padding:2px 0; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); border-bottom:1px solid var(--gris);}
+  .ig-archive-head{display:flex; align-items:center; gap:6px; margin:16px 0 4px; padding:6px 8px; border-radius:8px; background:var(--gris); font-weight:600; cursor:pointer; user-select:none;}
   .ig-week-past{cursor:pointer; user-select:none;}
   .ig-week-past:hover{color:var(--ink);}
   .ig-week-chev{font-size:0.7rem; width:10px;}
@@ -7455,6 +7457,7 @@
 
   // Semaines passées repliées par défaut ; celles qu'on déplie restent dépliées (le temps de la session).
   const igOpenWeeks = new Set();
+  let igArchiveOpen = false;
   // Dates et statuts repris du planning éditorial (6 décembre 2026) ; dates des posts parus corrigées d'après
   // Instagram (Meta, 6 décembre 2026). Appliqués une seule fois à chaque
   // post reconnu par son nom ; ensuite tout reste modifiable à la main (pastille de statut, glisser).
@@ -7661,8 +7664,28 @@
         </div>`;
     };
     let igHtml = '';
+    const igMonthNames = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+    // Archive : une semaine passée depuis plus de 4 semaines (fin de semaine + 4 semaines <= lundi courant) est rangée dans un bloc repliable.
+    const igArchiveLimit = new Date(igThisMonday.getFullYear(), igThisMonday.getMonth(), igThisMonday.getDate() - 5*7);
+    let igLastMonth = '', igArchiveStarted = false, igArchiveCount = 0;
+    const igArchiveHasActive = igDetailVisible && igPosts.some(p=> String(p.id) === String(currentIgPostId) && igWeekMonday(p) <= igArchiveLimit);
+    const igArchiveShown = igArchiveOpen || igArchiveHasActive;
     for(let m = new Date(igLastMonday); m >= igFirstMonday; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7)){
       const k = igWeekKeyOf(m);
+      if(m <= igArchiveLimit && !igArchiveStarted){
+        igArchiveStarted = true;
+        let n = 0;
+        for(let mm = new Date(m); mm >= igFirstMonday; mm = new Date(mm.getFullYear(), mm.getMonth(), mm.getDate() - 7)) n++;
+        igArchiveCount = n;
+        igHtml += `<div class="ig-archive-head" data-archive-toggle><span class="ig-week-chev">${igArchiveShown ? '▾' : '▸'}</span>📦 Archive<span class="ig-week-count">${n} sem.</span></div>`
+          + `<div class="ig-archive-body" style="display:${igArchiveShown ? 'block' : 'none'}">`;
+        igLastMonth = '';
+      }
+      const igMonthKey = m.getFullYear() + '-' + m.getMonth();
+      if(igMonthKey !== igLastMonth){
+        igLastMonth = igMonthKey;
+        igHtml += `<div class="ig-month-sep">${igMonthNames[m.getMonth()]} ${m.getFullYear()}</div>`;
+      }
       const weekPosts = igWeeks.get(k) || [];
       const weekPhs = igListPlaceholders().filter(ph=> igWeekKeyOf(igMondayOf(new Date(...ph.date.split('-').map((v,i)=> i===1 ? v-1 : +v)))) === k);
       const isPast = m < igThisMonday;
@@ -7686,7 +7709,11 @@
         return it.p ? igPillHtml(it.p, isPast, collapsed, blk) : igPhRowHtml(it.ph, collapsed, blk);
       }).join('');
     }
+    if(igArchiveStarted) igHtml += '</div>';
     igPostPillsEl.innerHTML = igHtml;
+    igPostPillsEl.querySelectorAll('[data-archive-toggle]').forEach(h=>{
+      h.addEventListener('click', ()=>{ igArchiveOpen = !igArchiveShown; renderIgPostPills(); });
+    });
     igPostPillsEl.querySelectorAll('.ig-ph-swatch').forEach(sw=>{
       sw.addEventListener('click', ()=>{
         const all = igPhColors(); all[sw.dataset.ph] = sw.dataset.set;
