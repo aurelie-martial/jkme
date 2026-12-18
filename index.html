@@ -1378,6 +1378,11 @@
   /* Titres de semaine : semaines passées repliables (menu déroulant), semaine en cours dans une pastille. */
   .ig-week-hidden{display:none !important;}
   .ig-week-head{display:flex; align-items:center; gap:6px;}
+  .ig-follow-card{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 0 10px; padding:8px 12px; border-radius:10px; background:var(--gris); font-size:.9rem;}
+  .ig-follow-card b{font-size:1.1rem;}
+  .ig-follow-card-new{padding:1px 7px; border-radius:999px; background:#e11d48; color:#fff; font-size:.7rem; font-weight:700;}
+  .ig-follow-card-new[hidden]{display:none;}
+  .ig-follow-card-sep{opacity:.5;}
   .ig-month-sep{margin:14px 0 4px; padding:2px 0; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); border-bottom:1px solid var(--gris);}
   .ig-archive-head{display:flex; align-items:center; gap:6px; margin:16px 0 4px; padding:6px 8px; border-radius:8px; background:var(--gris); font-weight:600; cursor:pointer; user-select:none;}
   .ig-week-past{cursor:pointer; user-select:none;}
@@ -2116,6 +2121,7 @@
       <div class="scenes-layout">
         <div class="scene-sidebar">
           <div class="ig-month-cal" id="igMonthCal"></div>
+          <div class="ig-follow-card" id="igFollowCard" aria-live="polite"><b id="igFollowCardNum">–</b> abonnés<span class="ig-follow-card-new" id="igFollowCardNew" hidden></span><span class="ig-follow-card-sep">·</span><b id="igFollowCardFollowing">–</b> suivi(e)s</div>
           <details class="ig-month-cal ig-followers-recap"><summary>Abonnés par semaine</summary><div id="igFollowersRecap"></div></details>
           <div class="scene-pills" id="igPostPills"></div>
           <div class="scene-sidebar-actions">
@@ -8562,6 +8568,7 @@
     igProfile.followers = parseInt(igStatFollowersInput.value, 10) || 0;
     saveIgProfile();
   });
+  igStatFollowingInput.addEventListener('change', ()=>{ const b = document.getElementById('igNewFollowers'); igUpdateFollowCard(0, b && !b.hidden ? parseInt(b.textContent, 10) || 0 : 0); });
   igStatFollowersInput.addEventListener('change', ()=>{
     const n = parseInt(igStatFollowersInput.value, 10) || 0;
     if(n > 0){
@@ -8573,6 +8580,16 @@
   function igDayKey(d){
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
+  function igUpdateFollowCard(count, diff){
+    const num = document.getElementById('igFollowCardNum'), nw = document.getElementById('igFollowCardNew'), fg = document.getElementById('igFollowCardFollowing');
+    if(!num || !nw || !fg) return;
+    const cur = parseInt(igStatFollowersInput.value, 10) || count || 0;
+    num.textContent = cur || '–';
+    nw.hidden = !diff;
+    nw.textContent = (diff > 0 ? '+' : '') + diff;
+    nw.title = 'Écart avec le relevé précédent';
+    fg.textContent = parseInt(igStatFollowingInput.value, 10) || '–';
+  }
   function igShowNewFollowers(){
     const history = {'2026-12-08': 58, ...(igProfile.followersHistory || {})};
     const days = Object.keys(history).sort();
@@ -8582,6 +8599,7 @@
     badge.hidden = diff === 0;
     badge.textContent = (diff > 0 ? '+' : '') + diff;
     badge.title = 'Écart avec le relevé précédent';
+    igUpdateFollowCard(history[days[last]], diff);
     /* Dernier relevé de chaque semaine ; S47 = semaine du 23/11/2026 */
     const weeks = new Map();
     days.forEach(day=>{
