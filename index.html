@@ -4231,6 +4231,13 @@
     return Math.ceil(((dt - yearStart) / 86400000 + 1) / 7);
   }
 
+  // Numéro de semaine du planning : S47 = semaine du 23/11/2026, puis ... S52, S53, S1, S2 ... (même règle que le Sheet « Planning »)
+  function igWkNum(key){
+    const [y,m,d] = key.split('-').map(Number);
+    const days = Math.round((Date.UTC(y, m-1, d) - Date.UTC(2026, 10, 23)) / 86400000);
+    return ((((Math.floor(days / 7) + 46) % 53) + 53) % 53) + 1;
+  }
+
   // Pastille rouge sur l'onglet "Todo" : tâches en retard ou pour aujourd'hui.
   function updateTodoTabBadge(){
     const btn = document.querySelector('.tab-btn[data-tab="plan"]');
@@ -7298,7 +7305,7 @@
           if(on && d){
             const dayObj = new Date(d[0], d[1]-1, d[2]);
             // Même numérotation que la liste des semaines (S47 = semaine du 23/11) 
-            const wk = `S${isoWeekNumber(p.pubDate) - 1}`;
+            const wk = `S${igWkNum(p.pubDate)}`;
             const dateTxt = `${String(d[2]).padStart(2,'0')}/${String(d[1]).padStart(2,'0')}`;
             if(!tag){ tag = document.createElement('div'); el.appendChild(tag); }
             tag.className = 'ig-sched-date' + (isDraft ? ' is-draft' : '');
@@ -7345,7 +7352,7 @@
   function phHtml(ph){
     const color = igPhColors()[ph.date] || IG_PH_DEFAULTS[ph.date] || 'blanc';
     const [y, m, d] = ph.date.split('-').map(Number);
-    const wk = `S${isoWeekNumber(ph.date) - 1}`;
+    const wk = `S${igWkNum(ph.date)}`;
     return `<div class="ig-grid-placeholder" data-ph="${ph.date}" data-color="${color}" title="Prévu au planning, pas encore créé"><span class="ig-sd-wk st-draft">${wk}</span><span class="ig-sd-date">${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</span><span class="ig-ph-title">${escapeHtml(ph.title)}</span></div>`;
   }
   function renderIgGrid(){
@@ -7658,7 +7665,7 @@
       const hasActive = igDetailVisible && weekPosts.some(p=> String(p.id) === String(currentIgPostId));
       const isFold = !isCurrent;   // toutes les semaines sont repliables, sauf la semaine en cours
       const collapsed = isFold && !igOpenWeeks.has(k) && !hasActive;
-      const title = `S${isoWeekNumber(k) - 1} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
+      const title = `S${igWkNum(k)} - ${String(m.getDate()).padStart(2,'0')}/${String(m.getMonth()+1).padStart(2,'0')}`;
       const cls = 'scene-pills-section-label ig-week-head' + (isFold ? ' ig-week-past' : '') + (isCurrent ? ' ig-week-current ig-blk ig-blk-top' + (weekPosts.length + weekPhs.length === 0 ? ' ig-blk-bottom' : '') : '');
       igHtml += `<div class="${cls}" data-drop-anchor data-week-key="${k}"${isFold ? ' data-week-toggle' : ''}>`
         + (isFold ? `<span class="ig-week-chev">${collapsed ? '▸' : '▾'}</span>` : '')
@@ -8552,7 +8559,7 @@
     let previous = null;
     const rows = [...weeks].map(([monday, count])=>{
       const num = 47 + Math.round((new Date(monday + 'T12:00:00') - new Date('2026-11-23T12:00:00')) / 604800000);
-      const label = (num > 52 ? num - 52 : num);
+      const label = ((num - 1) % 53) + 1;
       const delta = previous === null ? '–' : (count - previous > 0 ? '+' : '') + (count - previous);
       previous = count;
       return `<tr><td>S${label} - ${monday.slice(8)}/${monday.slice(5,7)}</td><td>${count}</td><td>${delta}</td></tr>`;
@@ -8570,6 +8577,25 @@
     });
     return true;
   };
+  /* Raccourci pour la synchro : ouvrir la page avec ?ig=ABONNES,SUIVIS (ex. ?ig=109,19) enregistre les deux
+     chiffres une fois connecté et la page chargée, puis retire le paramètre de l'adresse. */
+  (function igStatsFromUrl(){
+    const m = (new URLSearchParams(location.search).get('ig') || '').match(/^(\d{1,6}),(\d{1,5})$/);
+    if(!m) return;
+    let tries = 0;
+    const timer = setInterval(()=>{
+      tries++;
+      const ls = document.getElementById('loginScreen');
+      const ready = ls && ls.classList.contains('hidden');
+      if(ready && !ready.done){
+        clearInterval(timer);
+        setTimeout(()=>{
+          window.igSetStats(+m[1], +m[2]);
+          history.replaceState(null, '', location.pathname + location.hash);
+        }, 5000);
+      } else if(tries > 120){ clearInterval(timer); }
+    }, 500);
+  })();
   const igDarkBtn = document.getElementById('igDarkBtn');
   function igApplyDark(on){
     document.querySelector('.ig-phone').classList.toggle('dark', on);
