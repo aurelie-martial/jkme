@@ -7621,6 +7621,12 @@
       igWeeks.get(k).push(p);
       if(m > igLastMonday) igLastMonday = m;
     });
+    // Les posts prévus au planning (lignes « À créer ») prolongent aussi la liste des semaines.
+    igListPlaceholders().forEach(ph=>{
+      const [py, pm, pd] = ph.date.split('-').map(Number);
+      const m = igMondayOf(new Date(py, pm-1, pd));
+      if(m > igLastMonday) igLastMonday = m;
+    });
     const igFmtDay = (x)=> x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
     const igStatusLabels = {published:'Publié', scheduled:'Programmé', draft:'À créer'};
     const igPillHtml = (p, weekIsPast, hidden, blk)=>{
