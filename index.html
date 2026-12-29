@@ -4096,7 +4096,23 @@
   // L'onglet principal actif est mémorisé dans ce navigateur (localStorage, pas Firestore : c'est
   // une préférence d'affichage locale, pas une donnée du projet) pour qu'un rechargement de page
   // rouvre sur le même onglet plutôt que de revenir systématiquement sur le premier ("Todo").
+  // Liens du widget Mac : .../jkme/#post ou #todo ouvrent directement cet onglet. Le repère est
+  // ensuite retiré pour qu'un second clic sur le widget fonctionne aussi.
+  function takeTabFromLink(){
+    const id = {post: 'scenes', todo: 'plan'}[location.hash.slice(1)];
+    if(!id) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    try{ localStorage.setItem('rg_active_tab', id); }catch(e){}
+    return id;
+  }
+  window.addEventListener('hashchange', ()=>{
+    const id = takeTabFromLink();
+    const btn = id && document.querySelector(`.tab-btn[data-tab="${id}"]`);
+    if(btn) btn.click();
+  });
   function getStoredActiveTab(){
+    const linked = takeTabFromLink();
+    if(linked) return linked;
     try{
       const saved = localStorage.getItem('rg_active_tab');
       if(saved && BASE_TABS.some(t => t.id === saved)) return saved;
